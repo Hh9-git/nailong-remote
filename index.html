@@ -173,6 +173,13 @@ html, body {
   box-shadow: 0 3px 0 #E4C977;
 }
 
+.btn-fs {
+  background: #FFFFFF;
+  color: var(--nl-brown);
+  border-color: var(--nl-border);
+  box-shadow: 0 3px 0 #E4C977;
+}
+
 .btn-sim.active {
   background: #FFE58F;
   border-color: var(--nl-yellow-deep);
@@ -1595,6 +1602,208 @@ html, body {
   }
 }
 
+/* ==================== 手机横屏专属一屏手柄适配 ==================== */
+@media (orientation: landscape) and (max-height: 540px) {
+  body {
+    overflow-x: hidden;
+  }
+
+  .topbar {
+    padding: 5px max(12px, env(safe-area-inset-right)) 5px max(12px, env(safe-area-inset-left));
+    gap: 8px;
+    flex-wrap: nowrap;
+  }
+
+  .brand-avatar {
+    width: 32px;
+    height: 32px;
+    border-width: 2px;
+  }
+
+  .brand-title {
+    font-size: 14px;
+  }
+
+  .brand-sub {
+    display: none;
+  }
+
+  .nav-pills {
+    width: auto;
+    order: 0;
+    padding: 3px;
+    gap: 3px;
+  }
+
+  .nav-pill {
+    flex: initial;
+    padding: 5px 10px;
+    font-size: 12px;
+    gap: 4px;
+  }
+
+  .btn-chip {
+    padding: 5px 10px;
+    font-size: 12px;
+    gap: 5px;
+    white-space: nowrap;
+  }
+
+  .main-wrap {
+    max-width: 100%;
+    padding: 8px max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left));
+  }
+
+  /* 驾驶页强制三栏一屏：左摇杆 | 奶龙控制台 | 右摇杆 */
+  #page-drive .drive-grid {
+    display: grid;
+    grid-template-columns: minmax(175px, 1fr) minmax(248px, 310px) minmax(175px, 1fr);
+    gap: 10px;
+    height: calc(100dvh - 62px);
+    min-height: 280px;
+    align-items: stretch;
+  }
+
+  #page-drive .joy-card {
+    min-height: 0;
+    height: 100%;
+    padding: 8px 10px;
+    border-radius: 20px;
+    border-width: 2.5px;
+    box-shadow: 0 4px 0 rgba(235, 196, 86, 0.35);
+  }
+
+  #page-drive .joy-badge,
+  #page-drive .joy-readout {
+    font-size: 11px;
+    padding: 3px 8px;
+  }
+
+  #page-drive .joy-stage {
+    padding: 4px 0;
+  }
+
+  #page-drive .joy-base {
+    width: clamp(140px, 47dvh, 196px);
+    height: clamp(140px, 47dvh, 196px);
+    border-width: 4px;
+  }
+
+  #page-drive .joy-knob {
+    width: clamp(54px, 17dvh, 72px);
+    height: clamp(54px, 17dvh, 72px);
+    margin-left: calc(clamp(54px, 17dvh, 72px) / -2);
+    margin-top: calc(clamp(54px, 17dvh, 72px) / -2);
+  }
+
+  #page-drive .knob-paw {
+    font-size: 20px;
+  }
+
+  #page-drive .joy-footer {
+    padding-top: 4px;
+  }
+
+  #page-drive .hint-text {
+    font-size: 10.5px;
+  }
+
+  #page-drive .center-console {
+    grid-column: auto;
+    order: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    height: 100%;
+    min-height: 0;
+  }
+
+  #page-drive .mascot-card {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 18px;
+    border-width: 2.5px;
+    box-shadow: 0 4px 0 rgba(235, 196, 86, 0.35);
+  }
+
+  #page-drive .speech-bubble {
+    margin-bottom: 0;
+    padding: 4px 8px;
+    font-size: 11px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  #page-drive .speech-bubble::after {
+    display: none;
+  }
+
+  #page-drive .mascot-frame {
+    width: clamp(72px, 23dvh, 96px);
+    height: clamp(72px, 23dvh, 96px);
+    border-radius: 16px;
+    border-width: 2px;
+  }
+
+  #page-drive .status-pills {
+    flex-direction: column;
+    margin-top: 0;
+    gap: 5px;
+  }
+
+  #page-drive .status-tag {
+    font-size: 10.5px;
+    padding: 3px 8px;
+  }
+
+  #page-drive .control-deck {
+    flex: 1;
+    min-height: 0;
+    padding: 8px 10px;
+    gap: 6px;
+    border-radius: 18px;
+    border-width: 2.5px;
+    box-shadow: 0 4px 0 rgba(235, 196, 86, 0.35);
+    justify-content: space-between;
+  }
+
+  #page-drive .safety-row .btn-3d {
+    padding: 7px 8px;
+    font-size: 12px;
+    border-radius: 11px;
+  }
+
+  #page-drive .speed-box {
+    gap: 3px;
+  }
+
+  #page-drive .speed-label,
+  #page-drive .quick-title,
+  #page-drive .telemetry-bars {
+    display: none;
+  }
+
+  #page-drive .seg-btn {
+    padding: 4px 2px;
+    font-size: 11px;
+  }
+
+  #page-drive .quick-btns {
+    gap: 5px;
+  }
+
+  #page-drive .quick-act-btn {
+    padding: 5px 6px;
+    font-size: 11px;
+    border-radius: 9px;
+  }
+}
+
 </style>
 </head>
 <body>
@@ -1624,6 +1833,7 @@ html, body {
     </nav>
 
     <div class="top-actions">
+      <button id="btnFullscreen" class="btn-chip btn-fs" title="全屏横屏体验">⛶ 全屏</button>
       <button id="btnSimToggle" class="btn-chip btn-sim" title="无需真实蓝牙即可体验完整功能">
         <span class="dot" id="simDot"></span>模拟模式
       </button>
@@ -2235,6 +2445,7 @@ html, body {
   const dom = {
     brandAvatar: $('brandAvatar'),
     connSubText: $('connSubText'),
+    btnFullscreen: $('btnFullscreen'),
     btnSimToggle: $('btnSimToggle'),
     btnBleConnect: $('btnBleConnect'),
     bleBtnText: $('bleBtnText'),
@@ -2783,9 +2994,10 @@ html, body {
   function setupJoystick(baseEl, knobEl, joyState, isRight) {
     const updateFromClient = (clientX, clientY) => {
       const rect = baseEl.getBoundingClientRect();
+      const knobW = knobEl.getBoundingClientRect().width || 72;
       const cx = rect.left + rect.width / 2;
       const cy = rect.top + rect.height / 2;
-      const maxR = rect.width / 2 - 44;
+      const maxR = Math.max(24, rect.width / 2 - knobW / 2 - 4);
 
       let dx = clientX - cx;
       let dy = clientY - cy;
@@ -3221,6 +3433,28 @@ html, body {
 
     dom.btnBleConnect.addEventListener('click', toggleBleConnection);
     dom.btnSimToggle.addEventListener('click', () => setSimMode(!state.simMode));
+
+    if (dom.btnFullscreen) {
+      dom.btnFullscreen.addEventListener('click', async () => {
+        try {
+          if (!document.fullscreenElement) {
+            await document.documentElement.requestFullscreen();
+            if (screen.orientation && screen.orientation.lock) {
+              screen.orientation.lock('landscape').catch(() => {});
+            }
+            dom.btnFullscreen.textContent = '🗗 退出';
+          } else {
+            await document.exitFullscreen();
+            dom.btnFullscreen.textContent = '⛶ 全屏';
+          }
+        } catch {
+          showToast('当前浏览器不支持自动全屏，请直接旋转手机横屏~');
+        }
+      });
+      document.addEventListener('fullscreenchange', () => {
+        dom.btnFullscreen.textContent = document.fullscreenElement ? '🗗 退出' : '⛶ 全屏';
+      });
+    }
 
     dom.mascotCard.addEventListener('click', () => {
       const line = POKE_LINES[Math.floor(Math.random() * POKE_LINES.length)];
