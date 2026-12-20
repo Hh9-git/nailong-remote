@@ -1305,6 +1305,162 @@ html, body {
   flex-shrink: 0;
 }
 
+/* ==================== 页面 4：串口曲线绘图调试 ==================== */
+.plotter-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.plotter-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.plotter-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  background: #FFF9E4;
+  border: 2px solid #F3E2AE;
+  border-radius: 16px;
+  padding: 9px 12px;
+}
+
+.pt-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--nl-brown-soft);
+}
+
+.pt-select {
+  width: auto;
+  padding: 6px 10px;
+  font-size: 12.5px;
+}
+
+.pt-yrange.disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.pt-num {
+  width: 72px;
+  padding: 5px 8px;
+  font-size: 12.5px;
+  text-align: center;
+}
+
+.pt-rate {
+  margin-left: auto;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 12px;
+  font-weight: 800;
+  background: #FFF2C4;
+  color: var(--nl-brown);
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid var(--nl-border);
+}
+
+.plotter-channels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  min-height: 34px;
+}
+
+.ch-chip {
+  border: 2px solid var(--nl-border);
+  background: #FFFDF6;
+  color: var(--nl-brown);
+  border-radius: var(--radius-pill);
+  padding: 5px 11px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  box-shadow: 0 2px 0 #EAD28B;
+  transition: opacity 0.15s ease, transform 0.1s ease;
+}
+
+.ch-chip:active {
+  transform: translateY(1px);
+}
+
+.ch-chip.muted {
+  opacity: 0.42;
+  text-decoration: line-through;
+}
+
+.ch-swatch {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.ch-val {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 12px;
+  color: var(--nl-brown-soft);
+}
+
+.plotter-canvas-wrap {
+  position: relative;
+  width: 100%;
+  height: 360px;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #2C1E14;
+  border: 3px solid #755033;
+  box-shadow: inset 0 4px 14px rgba(0, 0, 0, 0.35);
+  touch-action: none;
+}
+
+#plotCanvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.plot-tooltip {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  background: rgba(44, 30, 20, 0.92);
+  border: 1.5px solid #F4BE2C;
+  border-radius: 12px;
+  padding: 7px 10px;
+  color: #FFF7DF;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 11.5px;
+  line-height: 1.5;
+  pointer-events: none;
+  z-index: 5;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+.plot-tooltip.hidden {
+  display: none;
+}
+
+@media (orientation: landscape) and (max-height: 540px) {
+  .plotter-canvas-wrap {
+    height: calc(100dvh - 205px);
+    min-height: 170px;
+  }
+}
+
 .cute-input {
   width: 100%;
   padding: 9px 12px;
@@ -1827,6 +1983,9 @@ html, body {
       <button class="nav-pill" data-page="terminal" role="tab" aria-selected="false">
         <span class="pill-icon">📡</span><span class="pill-label">蓝牙通信</span>
       </button>
+      <button class="nav-pill" data-page="plotter" role="tab" aria-selected="false">
+        <span class="pill-icon">📈</span><span class="pill-label">曲线绘图</span>
+      </button>
       <button class="nav-pill" data-page="settings" role="tab" aria-selected="false">
         <span class="pill-icon">🍔</span><span class="pill-label">设置</span>
       </button>
@@ -2113,7 +2272,73 @@ html, body {
       </div>
     </section>
 
-    <!-- ==================== 页面 4：设置与奶龙工坊 ==================== -->
+    <!-- ==================== 页面 4：串口曲线绘图调试 ==================== -->
+    <section id="page-plotter" class="page" aria-label="串口曲线绘图调试">
+      <div class="plotter-layout">
+        <div class="card-panel plotter-card">
+          <div class="panel-head">
+            <div class="panel-title-wrap">
+              <img class="mini-nl" src="data:image/jpeg;base64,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" alt="奶龙绘图" />
+              <div>
+                <h2>蓝牙串口实时绘图曲线</h2>
+                <p>自动解析 HC-04 回传、VOFA+ 逗号数据（如 <code>12.5,-3.2,80</code>）或键值（<code>vx:10,vy:20</code>）</p>
+              </div>
+            </div>
+            <div class="head-btns">
+              <button id="btnPlotPause" class="btn-3d btn-yellow btn-sm">⏸ 暂停</button>
+              <button id="btnPlotDemo" class="btn-3d btn-peach btn-sm" title="生成模拟 PID 响应曲线用于测试">🧪 测试波形</button>
+              <button id="btnPlotCsv" class="btn-3d btn-mint btn-sm">📥 导出 CSV</button>
+              <button id="btnPlotPng" class="btn-3d btn-cream btn-sm">📷 截图</button>
+              <button id="btnPlotClear" class="btn-3d btn-cream btn-sm">清空</button>
+            </div>
+          </div>
+
+          <!-- 绘图参数控制条 -->
+          <div class="plotter-toolbar">
+            <div class="pt-group">
+              <label for="selPlotSource">数据源</label>
+              <select id="selPlotSource" class="cute-input pt-select">
+                <option value="auto">全部自动识别（蓝牙RX + 摇杆）</option>
+                <option value="rx">仅蓝牙串口接收数据</option>
+                <option value="joy">仅摇杆下发目标 (VX/VY/W)</option>
+              </select>
+            </div>
+            <div class="pt-group">
+              <label for="selPlotWindow">显示点数</label>
+              <select id="selPlotWindow" class="cute-input pt-select">
+                <option value="80">80 点</option>
+                <option value="160" selected>160 点</option>
+                <option value="320">320 点</option>
+                <option value="600">600 点</option>
+              </select>
+            </div>
+            <label class="mini-toggle">
+              <input type="checkbox" id="chkPlotAutoY" checked />
+              <span>自动 Y 轴量程</span>
+            </label>
+            <div class="pt-group pt-yrange" id="plotYRangeBox">
+              <input id="inpPlotYMin" class="cute-input pt-num" type="number" value="-100" title="Y轴最小值" />
+              <span>~</span>
+              <input id="inpPlotYMax" class="cute-input pt-num" type="number" value="100" title="Y轴最大值" />
+            </div>
+            <span class="pt-rate" id="plotRateTag">0 pts</span>
+          </div>
+
+          <!-- 通道开关与实时数值图例 -->
+          <div class="plotter-channels" id="plotChannelsBar">
+            <span class="hint-text">暂无曲线数据：连接蓝牙接收数据、开启模拟模式推摇杆，或点右上角「🧪 测试波形」~</span>
+          </div>
+
+          <!-- 高清波形画布 -->
+          <div class="plotter-canvas-wrap" id="plotCanvasWrap">
+            <canvas id="plotCanvas"></canvas>
+            <div class="plot-tooltip hidden" id="plotTooltip"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 页面 5：设置与奶龙工坊 ==================== -->
     <section id="page-settings" class="page" aria-label="设置与奶龙工坊">
       <div class="settings-layout">
         <!-- 蓝牙与协议设置 -->
@@ -2434,7 +2659,36 @@ html, body {
     tempMoodTimer: null,
     sendTimer: null,
     wasMoving: false,
+
+    // 串口绘图状态
+    plotter: {
+      paused: false,
+      demoRunning: false,
+      demoTimer: null,
+      demoPhase: 0,
+      source: 'auto',
+      windowSize: 160,
+      autoY: true,
+      yMin: -100,
+      yMax: 100,
+      hoverIdx: -1,
+      maxHistory: 1000,
+      channels: {}, // name -> { color, visible, data: number[], last: number, min: number, max: number }
+      channelOrder: [],
+      timestamps: [],
+    },
   };
+
+  const PLOT_PALETTE = [
+    '#FFE15D', // 奶龙黄
+    '#5EE8A8', // 薄荷绿
+    '#FF9F5A', // 蜜桃橙
+    '#6EC4FF', // 天空蓝
+    '#FF7B95', // 草莓粉
+    '#C79BFF', // 薰衣草紫
+    '#5CE1E6', // 冰青
+    '#FFD1A9', // 杏桃
+  ];
 
   const encoder = new TextEncoder();
   const decoder = new TextDecoder();
@@ -2498,6 +2752,23 @@ html, body {
     cmdSendForm: $('cmdSendForm'),
     cmdInput: $('cmdInput'),
     chkAppendCrlf: $('chkAppendCrlf'),
+
+    btnPlotPause: $('btnPlotPause'),
+    btnPlotDemo: $('btnPlotDemo'),
+    btnPlotCsv: $('btnPlotCsv'),
+    btnPlotPng: $('btnPlotPng'),
+    btnPlotClear: $('btnPlotClear'),
+    selPlotSource: $('selPlotSource'),
+    selPlotWindow: $('selPlotWindow'),
+    chkPlotAutoY: $('chkPlotAutoY'),
+    plotYRangeBox: $('plotYRangeBox'),
+    inpPlotYMin: $('inpPlotYMin'),
+    inpPlotYMax: $('inpPlotYMax'),
+    plotRateTag: $('plotRateTag'),
+    plotChannelsBar: $('plotChannelsBar'),
+    plotCanvasWrap: $('plotCanvasWrap'),
+    plotCanvas: $('plotCanvas'),
+    plotTooltip: $('plotTooltip'),
 
     selProtocol: $('selProtocol'),
     selBlePreset: $('selBlePreset'),
@@ -2591,9 +2862,26 @@ html, body {
 
   function parseRxText(chunk) {
     state.rxBuffer += chunk;
-    if (state.rxBuffer.length > 512) {
-      state.rxBuffer = state.rxBuffer.slice(-256);
+    if (state.rxBuffer.length > 1024) {
+      state.rxBuffer = state.rxBuffer.slice(-512);
     }
+
+    // 1. 优先按换行符拆出通用串口绘图行（如 VOFA+ FireWater: "12.3,45.6\n" 或 "vx:10,vy:20\n"）
+    let nlIdx;
+    while ((nlIdx = state.rxBuffer.indexOf('\n')) !== -1) {
+      const line = state.rxBuffer.slice(0, nlIdx).trim();
+      state.rxBuffer = state.rxBuffer.slice(nlIdx + 1);
+      if (!line) continue;
+      if (line.includes('@') && line.includes('#')) {
+        const start = line.lastIndexOf('@');
+        const end = line.indexOf('#', start);
+        if (end !== -1) handleProtocolFrame(line.slice(start, end + 1));
+      } else {
+        onGenericRx(line);
+      }
+    }
+
+    // 2. 再按 '#' 拆出无换行的 HC-04 帧
     let idx;
     while ((idx = state.rxBuffer.indexOf('#')) !== -1) {
       const frame = state.rxBuffer.slice(0, idx + 1);
@@ -2632,7 +2920,18 @@ html, body {
           state.ops.x = s16(bytes[0], bytes[1]);
           state.ops.y = s16(bytes[2], bytes[3]);
           state.ops.heading = s16(bytes[4], bytes[5]) / 10;
+          const rVx = bytes[6] - 128;
+          const rVy = bytes[7] - 128;
+          const rW  = bytes[8] - 128;
           state.unlocked = (st === 'S' || st === 'V' || 'FBLRQE'.includes(st));
+          if (state.plotter.source === 'auto' || state.plotter.source === 'rx') {
+            pushPlotSample({
+              VX: rVx,
+              VY: rVy,
+              W: rW,
+              Heading: state.ops.heading,
+            });
+          }
         }
       }
     }
@@ -2643,6 +2942,10 @@ html, body {
     state.rxCount++;
     state.lastRx = text;
     addLog('rx', text);
+    if (state.plotter.source === 'auto' || state.plotter.source === 'rx') {
+      const parsed = parsePlotLine(text);
+      if (parsed) pushPlotSample(parsed);
+    }
     updateStatusUI();
   }
 
@@ -2720,6 +3023,9 @@ html, body {
       state.ops.heading = Number(((state.ops.heading + state.w * 0.15 + 360) % 360).toFixed(1));
       state.rxCount++;
       state.lastRx = '@V#';
+      if (state.plotter.source === 'auto' || state.plotter.source === 'rx') {
+        pushPlotSample({ VX: state.vx, VY: state.vy, W: state.w });
+      }
     } else {
       setTimeout(() => onGenericRx(`@OK:${cmd.replace(/[!#]/g, '')}#`), 60);
     }
@@ -3123,10 +3429,16 @@ html, body {
           ? encodeHc04Joy(state.vx, state.vy, state.w)
           : `JOY:${state.vx},${state.vy},${state.w}\n`;
         sendCommand(frame, { isJoy: true, silent: true });
+        if (state.plotter.source === 'joy') {
+          pushPlotSample({ VX: state.vx, VY: state.vy, W: state.w });
+        }
       } else if (state.wasMoving) {
         state.wasMoving = false;
         const stopFrame = state.settings.protocol === 'hc04' ? '!SS#' : 'JOY:0,0,0\n';
         sendCommand(stopFrame, { isJoy: false, silent: true });
+        if (state.plotter.source === 'joy') {
+          pushPlotSample({ VX: 0, VY: 0, W: 0 });
+        }
       }
     }, state.settings.intervalMs);
   }
@@ -3424,6 +3736,9 @@ html, body {
       resetLeftJoy();
       resetRightJoy();
     }
+    if (pageId === 'plotter') {
+      requestAnimationFrame(() => drawPlotter());
+    }
   }
 
   function bindEvents() {
@@ -3704,6 +4019,425 @@ html, body {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
+  /* ==================== 串口绘图曲线引擎 ==================== */
+  function parsePlotLine(raw) {
+    const s = raw.trim();
+    if (!s || s.startsWith('@OK:')) return null;
+
+    // 1. 键值对模式：vx:12.3, vy:-4.5 或 kp=1.2 err=-0.4
+    const kvRegex = /([A-Za-z_\u4e00-\u9fa5][A-Za-z0-9_\u4e00-\u9fa5]*)\s*[:=]\s*([-+]?\d+(?:\.\d+)?)/g;
+    const kvResult = {};
+    let kvCount = 0;
+    let m;
+    while ((m = kvRegex.exec(s)) !== null) {
+      const val = Number(m[2]);
+      if (Number.isFinite(val)) {
+        kvResult[m[1]] = val;
+        kvCount++;
+      }
+    }
+    if (kvCount > 0) return kvResult;
+
+    // 2. 纯数字列表模式（VOFA+ FireWater / Arduino Plotter）：12.3, -4.5, 67
+    const parts = s.split(/[,\s;]+/).filter(Boolean);
+    if (parts.length > 0 && parts.every(p => /^[-+]?\d+(?:\.\d+)?$/.test(p))) {
+      const res = {};
+      parts.slice(0, 8).forEach((p, idx) => {
+        res[`CH${idx + 1}`] = Number(p);
+      });
+      return res;
+    }
+    return null;
+  }
+
+  function pushPlotSample(sampleObj) {
+    const P = state.plotter;
+    if (P.paused) return;
+
+    const keys = Object.keys(sampleObj);
+    if (!keys.length) return;
+
+    const t = nowTime();
+    P.timestamps.push(t);
+    const prevLen = P.timestamps.length - 1;
+
+    // 若出现新通道，补齐前置 NaN
+    keys.forEach((k) => {
+      if (!P.channels[k]) {
+        const color = PLOT_PALETTE[P.channelOrder.length % PLOT_PALETTE.length];
+        P.channels[k] = {
+          color,
+          visible: true,
+          data: new Array(prevLen).fill(NaN),
+          last: sampleObj[k],
+          min: sampleObj[k],
+          max: sampleObj[k],
+        };
+        P.channelOrder.push(k);
+        renderPlotChannelsBar();
+      }
+    });
+
+    // 为所有通道追加当前帧
+    P.channelOrder.forEach((k) => {
+      const ch = P.channels[k];
+      const v = Object.prototype.hasOwnProperty.call(sampleObj, k) ? Number(sampleObj[k]) : NaN;
+      ch.data.push(v);
+      if (Number.isFinite(v)) {
+        ch.last = v;
+        if (!Number.isFinite(ch.min) || v < ch.min) ch.min = v;
+        if (!Number.isFinite(ch.max) || v > ch.max) ch.max = v;
+      }
+    });
+
+    // 裁剪超出历史上限的数据
+    if (P.timestamps.length > P.maxHistory) {
+      P.timestamps.shift();
+      P.channelOrder.forEach((k) => P.channels[k].data.shift());
+    }
+
+    updatePlotChannelReadouts();
+    if (state.currentPage === 'plotter') {
+      drawPlotter();
+    }
+  }
+
+  function renderPlotChannelsBar() {
+    const P = state.plotter;
+    if (!P.channelOrder.length) {
+      dom.plotChannelsBar.innerHTML = '<span class="hint-text">暂无曲线数据：连接蓝牙接收数据、开启模拟模式推摇杆，或点右上角「🧪 测试波形」~</span>';
+      return;
+    }
+    dom.plotChannelsBar.innerHTML = '';
+    P.channelOrder.forEach((name) => {
+      const ch = P.channels[name];
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `ch-chip ${ch.visible ? '' : 'muted'}`;
+      btn.dataset.ch = name;
+      btn.innerHTML = `<span class="ch-swatch" style="background:${ch.color}"></span><span>${escapeHtml(name)}</span><span class="ch-val">${formatNum(ch.last)}</span>`;
+      btn.addEventListener('click', () => {
+        ch.visible = !ch.visible;
+        btn.classList.toggle('muted', !ch.visible);
+        drawPlotter();
+      });
+      dom.plotChannelsBar.appendChild(btn);
+    });
+  }
+
+  function updatePlotChannelReadouts() {
+    const P = state.plotter;
+    dom.plotRateTag.textContent = `${P.timestamps.length} pts`;
+    P.channelOrder.forEach((name) => {
+      const chip = dom.plotChannelsBar.querySelector(`[data-ch="${CSS.escape(name)}"] .ch-val`);
+      if (chip) chip.textContent = formatNum(P.channels[name].last);
+    });
+  }
+
+  function formatNum(n) {
+    if (!Number.isFinite(n)) return '--';
+    return Math.abs(n) >= 100 ? n.toFixed(1) : n.toFixed(2).replace(/\.00$/, '');
+  }
+
+  function drawPlotter() {
+    const canvas = dom.plotCanvas;
+    const wrap = dom.plotCanvasWrap;
+    if (!canvas || !wrap) return;
+
+    const rect = wrap.getBoundingClientRect();
+    if (rect.width < 10 || rect.height < 10) return;
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.floor(rect.width);
+    const h = Math.floor(rect.height);
+    if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+      canvas.width = Math.floor(w * dpr);
+      canvas.height = Math.floor(h * dpr);
+    }
+
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    // 深焦糖示波器背景
+    ctx.fillStyle = '#2C1E14';
+    ctx.fillRect(0, 0, w, h);
+
+    const padL = 52, padR = 16, padT = 16, padB = 26;
+    const plotW = Math.max(10, w - padL - padR);
+    const plotH = Math.max(10, h - padT - padB);
+
+    const P = state.plotter;
+    const total = P.timestamps.length;
+    const win = P.windowSize;
+    const startIdx = Math.max(0, total - win);
+    const count = total - startIdx;
+
+    // 计算 Y 轴范围
+    let yMin = P.yMin;
+    let yMax = P.yMax;
+    if (P.autoY) {
+      let lo = Infinity, hi = -Infinity;
+      P.channelOrder.forEach((k) => {
+        const ch = P.channels[k];
+        if (!ch.visible) return;
+        for (let i = startIdx; i < total; i++) {
+          const v = ch.data[i];
+          if (Number.isFinite(v)) {
+            if (v < lo) lo = v;
+            if (v > hi) hi = v;
+          }
+        }
+      });
+      if (Number.isFinite(lo) && Number.isFinite(hi)) {
+        const span = Math.max(2, hi - lo);
+        yMin = lo - span * 0.12;
+        yMax = hi + span * 0.12;
+      } else {
+        yMin = -50;
+        yMax = 50;
+      }
+    }
+    if (yMax <= yMin) yMax = yMin + 1;
+
+    const toY = (v) => padT + plotH * (1 - (v - yMin) / (yMax - yMin));
+    const toX = (i) => padL + (count <= 1 ? plotW : ((i - startIdx) / Math.max(1, Math.min(win - 1, Math.max(count - 1, 1)))) * plotW);
+
+    // 绘制网格与 Y 轴刻度
+    ctx.strokeStyle = 'rgba(255, 232, 163, 0.12)';
+    ctx.lineWidth = 1;
+    ctx.font = '11px ui-monospace, Consolas, monospace';
+    ctx.fillStyle = '#D5BC9B';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+
+    const yTicks = 5;
+    for (let t = 0; t <= yTicks; t++) {
+      const y = padT + (plotH * t) / yTicks;
+      const val = yMax - ((yMax - yMin) * t) / yTicks;
+      ctx.beginPath();
+      ctx.moveTo(padL, y);
+      ctx.lineTo(padL + plotW, y);
+      ctx.stroke();
+      ctx.fillText(formatNum(val), padL - 7, y);
+    }
+
+    // 竖向网格
+    const xTicks = 6;
+    for (let t = 0; t <= xTicks; t++) {
+      const x = padL + (plotW * t) / xTicks;
+      ctx.beginPath();
+      ctx.moveTo(x, padT);
+      ctx.lineTo(x, padT + plotH);
+      ctx.stroke();
+    }
+
+    // 零线高亮
+    if (yMin < 0 && yMax > 0) {
+      const zy = toY(0);
+      ctx.strokeStyle = 'rgba(255, 225, 93, 0.35)';
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      ctx.moveTo(padL, zy);
+      ctx.lineTo(padL + plotW, zy);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    if (count === 0) {
+      ctx.fillStyle = 'rgba(255, 241, 198, 0.45)';
+      ctx.textAlign = 'center';
+      ctx.font = '13px sans-serif';
+      ctx.fillText('等待蓝牙波形数据，或点击右上角「🧪 测试波形」体验实时绘图', padL + plotW / 2, padT + plotH / 2);
+      return;
+    }
+
+    // 绘制各通道曲线
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(padL, padT, plotW, plotH);
+    ctx.clip();
+
+    P.channelOrder.forEach((k) => {
+      const ch = P.channels[k];
+      if (!ch.visible) return;
+      ctx.strokeStyle = ch.color;
+      ctx.lineWidth = 2.2;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      let started = false;
+      for (let i = startIdx; i < total; i++) {
+        const v = ch.data[i];
+        if (!Number.isFinite(v)) {
+          started = false;
+          continue;
+        }
+        const x = toX(i);
+        const y = toY(v);
+        if (!started) {
+          ctx.moveTo(x, y);
+          started = true;
+        } else {
+          ctx.lineTo(x, y);
+        }
+      }
+      ctx.stroke();
+    });
+    ctx.restore();
+
+    // 底部时间首尾标注
+    ctx.fillStyle = '#BFA587';
+    ctx.textBaseline = 'top';
+    ctx.textAlign = 'left';
+    ctx.fillText(P.timestamps[startIdx] || '', padL, padT + plotH + 6);
+    ctx.textAlign = 'right';
+    ctx.fillText(P.timestamps[total - 1] || '', padL + plotW, padT + plotH + 6);
+
+    // 悬停十字准星与读数
+    if (P.hoverIdx >= startIdx && P.hoverIdx < total) {
+      const hx = toX(P.hoverIdx);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.moveTo(hx, padT);
+      ctx.lineTo(hx, padT + plotH);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      const rows = [`<div><strong>#${P.hoverIdx + 1}</strong> ${P.timestamps[P.hoverIdx]}</div>`];
+      P.channelOrder.forEach((k) => {
+        const ch = P.channels[k];
+        if (!ch.visible) return;
+        const v = ch.data[P.hoverIdx];
+        if (Number.isFinite(v)) {
+          const hy = toY(v);
+          ctx.fillStyle = ch.color;
+          ctx.beginPath();
+          ctx.arc(hx, hy, 4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        rows.push(`<div style="color:${ch.color}">${escapeHtml(k)}: ${formatNum(v)}</div>`);
+      });
+      dom.plotTooltip.innerHTML = rows.join('');
+      dom.plotTooltip.classList.remove('hidden');
+    } else {
+      dom.plotTooltip.classList.add('hidden');
+    }
+  }
+
+  function clearPlotter() {
+    const P = state.plotter;
+    P.channels = {};
+    P.channelOrder = [];
+    P.timestamps = [];
+    P.hoverIdx = -1;
+    renderPlotChannelsBar();
+    updatePlotChannelReadouts();
+    drawPlotter();
+  }
+
+  function togglePlotDemo() {
+    const P = state.plotter;
+    if (P.demoRunning) {
+      clearInterval(P.demoTimer);
+      P.demoTimer = null;
+      P.demoRunning = false;
+      dom.btnPlotDemo.textContent = '🧪 测试波形';
+      showToast('已停止测试波形');
+      return;
+    }
+    P.demoRunning = true;
+    P.demoPhase = 0;
+    dom.btnPlotDemo.textContent = '⏹ 停止测试';
+    showToast('正在生成模拟 PID 响应曲线 📈');
+    P.demoTimer = setInterval(() => {
+      P.demoPhase += 0.14;
+      const target = Math.sin(P.demoPhase * 0.35) > 0 ? 60 : -60;
+      const damp = Math.exp(-((P.demoPhase % 9) * 0.45));
+      const actual = target - target * damp * Math.cos((P.demoPhase % 9) * 2.2) + (Math.random() - 0.5) * 2.5;
+      const err = target - actual;
+      const pwm = clamp(err * 1.4 + Math.sin(P.demoPhase) * 8, -100, 100);
+      pushPlotSample({
+        Target: Number(target.toFixed(1)),
+        Actual: Number(actual.toFixed(2)),
+        PID_Out: Number(pwm.toFixed(2)),
+      });
+    }, 60);
+  }
+
+  function bindPlotterEvents() {
+    dom.btnPlotPause.addEventListener('click', () => {
+      state.plotter.paused = !state.plotter.paused;
+      dom.btnPlotPause.textContent = state.plotter.paused ? '▶ 继续' : '⏸ 暂停';
+    });
+    dom.btnPlotDemo.addEventListener('click', togglePlotDemo);
+    dom.btnPlotClear.addEventListener('click', () => {
+      clearPlotter();
+      showToast('波形已清空');
+    });
+    dom.btnPlotCsv.addEventListener('click', () => {
+      const P = state.plotter;
+      if (!P.timestamps.length) {
+        showToast('还没有波形数据可导出哦');
+        return;
+      }
+      const header = ['Time', ...P.channelOrder].join(',');
+      const lines = P.timestamps.map((t, i) => [t, ...P.channelOrder.map(k => Number.isFinite(P.channels[k].data[i]) ? P.channels[k].data[i] : '')].join(','));
+      downloadFile('nailong-plot-data.csv', [header, ...lines].join('\n'), 'text/csv;charset=utf-8');
+      showToast('已导出波形 CSV 📥');
+    });
+    dom.btnPlotPng.addEventListener('click', () => {
+      const a = document.createElement('a');
+      a.download = 'nailong-plot.png';
+      a.href = dom.plotCanvas.toDataURL('image/png');
+      a.click();
+      showToast('已保存波形截图 📷');
+    });
+
+    dom.selPlotSource.addEventListener('change', () => {
+      state.plotter.source = dom.selPlotSource.value;
+    });
+    dom.selPlotWindow.addEventListener('change', () => {
+      state.plotter.windowSize = Number(dom.selPlotWindow.value);
+      drawPlotter();
+    });
+    const syncYRange = () => {
+      state.plotter.autoY = dom.chkPlotAutoY.checked;
+      dom.plotYRangeBox.classList.toggle('disabled', state.plotter.autoY);
+      state.plotter.yMin = Number(dom.inpPlotYMin.value);
+      state.plotter.yMax = Number(dom.inpPlotYMax.value);
+      drawPlotter();
+    };
+    dom.chkPlotAutoY.addEventListener('change', syncYRange);
+    dom.inpPlotYMin.addEventListener('input', syncYRange);
+    dom.inpPlotYMax.addEventListener('input', syncYRange);
+    syncYRange();
+
+    const updateHover = (clientX) => {
+      const P = state.plotter;
+      const total = P.timestamps.length;
+      if (!total) return;
+      const rect = dom.plotCanvasWrap.getBoundingClientRect();
+      const padL = 52, padR = 16;
+      const plotW = Math.max(10, rect.width - padL - padR);
+      const ratio = clamp((clientX - rect.left - padL) / plotW, 0, 1);
+      const startIdx = Math.max(0, total - P.windowSize);
+      const count = total - startIdx;
+      P.hoverIdx = startIdx + Math.round(ratio * Math.max(0, count - 1));
+      drawPlotter();
+    };
+
+    dom.plotCanvasWrap.addEventListener('pointermove', (e) => updateHover(e.clientX));
+    dom.plotCanvasWrap.addEventListener('pointerdown', (e) => updateHover(e.clientX));
+    dom.plotCanvasWrap.addEventListener('pointerleave', () => {
+      state.plotter.hoverIdx = -1;
+      drawPlotter();
+    });
+    window.addEventListener('resize', () => {
+      if (state.currentPage === 'plotter') drawPlotter();
+    });
+  }
+
   /* ==================== 初始化 ==================== */
   function init() {
     renderSettingsUI();
@@ -3711,6 +4445,7 @@ html, body {
     renderQuickActions();
     renderGroups();
     bindEvents();
+    bindPlotterEvents();
     startJoyLoop();
     addLog('sys', '奶龙蓝牙遥控器已就绪！点击右上角「连接蓝牙」或「模拟模式」开始体验。');
     updateStatusUI();
