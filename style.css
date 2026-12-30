@@ -2365,3 +2365,56 @@ html[data-theme="dark"] .quick-grp-btn {
   border-color: #0284C7;
   color: #E0F2FE;
 }
+
+/* ==================== 主屏下位机实时回传数值遥测条 ==================== */
+.mcu-telemetry {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(96px, 1.5fr);
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.mcu-kv {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 5px;
+  border-radius: 8px;
+  background: rgba(100, 116, 139, 0.1);
+  border: 1.5px solid var(--nl-border);
+  min-width: 0;
+}
+
+.mcu-kv .mk {
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--nl-brown-soft);
+  line-height: 1.1;
+}
+
+.mcu-kv .mv {
+  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--nl-brown);
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.mcu-rx-box .mv {
+  color: var(--nl-yellow-deep);
+}
+
+html[data-theme="dark"] .mcu-kv {
+  background: rgba(30, 41, 59, 0.85);
+  border-color: #334155;
+}
+
+html[data-theme="dark"] .mcu-rx-box .mv {
+  color: #38BDF8;
+}

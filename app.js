@@ -776,6 +776,18 @@
     dom.statLastRx.textContent = state.lastRx;
     dom.statOps.textContent = `X:${state.ops.x} Y:${state.ops.y} H:${state.ops.heading.toFixed(1)}°`;
 
+    // 同步主屏下位机实时回传遥测条
+    const dX = document.getElementById('driveOpsX');
+    const dY = document.getElementById('driveOpsY');
+    const dH = document.getElementById('driveOpsH');
+    const dTr = document.getElementById('driveTxRx');
+    const dRx = document.getElementById('driveLastRx');
+    if (dX) dX.textContent = state.ops.x;
+    if (dY) dY.textContent = state.ops.y;
+    if (dH) dH.textContent = state.ops.heading.toFixed(1);
+    if (dTr) dTr.textContent = `${state.txCount}/${state.rxCount}`;
+    if (dRx) dRx.textContent = state.lastRx || '--';
+
     updateMascotUI();
   }
 
