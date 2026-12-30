@@ -907,6 +907,7 @@
   }
 
   function setCenterBar(barEl, valEl, val, maxVal) {
+    if (!barEl || !valEl) return;
     valEl.textContent = val;
     const pct = clamp(Math.abs(val) / Math.max(1, maxVal), 0, 1) * 50;
     barEl.style.width = `${pct}%`;
