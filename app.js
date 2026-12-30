@@ -38,6 +38,7 @@
     intervalMs: 80,
     rightHorizontalOnly: true,
     mascotMode: 'auto',
+    theme: 'light',
   };
 
   const DEFAULT_SINGLE_ACTIONS = [
@@ -1151,9 +1152,23 @@
       .replace(/"/g, '&quot;');
   }
 
+  /* ==================== 主题切换（浅色 / 深色 / 奶龙） ==================== */
+  function applyTheme(theme) {
+    const valid = ['light', 'dark', 'nailong'].includes(theme) ? theme : 'light';
+    document.documentElement.setAttribute('data-theme', valid);
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) {
+      meta.setAttribute('content', valid === 'dark' ? '#0B1120' : valid === 'nailong' ? '#FFE066' : '#F1F5F9');
+    }
+    document.querySelectorAll('#themeSwitcher .theme-opt').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.themeVal === valid);
+    });
+  }
+
   /* ==================== 设置页与奶龙图鉴 ==================== */
   function renderSettingsUI() {
     const s = state.settings;
+    applyTheme(s.theme || 'light');
     dom.selProtocol.value = s.protocol;
     dom.selBlePreset.value = s.blePreset;
     dom.inpServiceUuid.value = s.serviceUuid;
@@ -2074,6 +2089,17 @@
     renderQuickActions();
     renderGroups();
     bindEvents();
+    document.querySelectorAll('#themeSwitcher .theme-opt').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextTheme = btn.dataset.themeVal || 'light';
+        state.settings.theme = nextTheme;
+        saveJson(STORAGE_KEYS.settings, state.settings);
+        applyTheme(nextTheme);
+        const names = { light: '默认浅色', dark: '默认深色', nailong: '奶龙限定主题 🐉' };
+        showToast(`已切换为：${names[nextTheme] || nextTheme}`);
+      });
+    });
+
     bindPlotterEvents();
     initPwaSupport();
     initHardwareGamepad();

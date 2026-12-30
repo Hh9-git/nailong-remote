@@ -2018,3 +2018,229 @@ html, body {
     height: clamp(106px, 44dvh, 148px);
   }
 }
+
+/* ==================== 主题选择器控件 ==================== */
+.theme-switcher {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.theme-opt {
+  border: 2px solid var(--nl-border);
+  background: var(--card-soft);
+  color: var(--nl-brown);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  padding: 9px 10px;
+  border-radius: 14px;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.theme-opt.active {
+  background: var(--nl-yellow);
+  border-color: var(--nl-yellow-deep);
+  box-shadow: 0 3px 0 var(--nl-yellow-shadow);
+}
+
+/* ==================== 默认浅色主题 (Light) ==================== */
+html[data-theme="light"] {
+  --bg-cream: #F1F5F9;
+  --bg-dot: #E2E8F0;
+  --card-bg: #FFFFFF;
+  --card-soft: #F8FAFC;
+  --nl-yellow: #3B82F6;
+  --nl-yellow-deep: #2563EB;
+  --nl-yellow-shadow: #1D4ED8;
+  --nl-brown: #0F172A;
+  --nl-brown-soft: #475569;
+  --nl-border: #CBD5E1;
+  --shadow-card: 0 4px 0 rgba(148, 163, 184, 0.28), 0 10px 24px rgba(15, 23, 42, 0.06);
+}
+
+html[data-theme="light"] body {
+  background-color: #F1F5F9;
+  background-image: none;
+}
+
+html[data-theme="light"] .topbar {
+  background: rgba(255, 255, 255, 0.94);
+  border-bottom-color: #E2E8F0;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+}
+
+html[data-theme="light"] .nav-pills {
+  background: #E2E8F0;
+  border-color: #CBD5E1;
+}
+
+html[data-theme="light"] .nav-pill.active,
+html[data-theme="light"] .seg-btn.active,
+html[data-theme="light"] .theme-opt.active {
+  background: #2563EB;
+  color: #FFFFFF;
+  border-color: #1D4ED8;
+  box-shadow: 0 2px 0 #1E40AF;
+}
+
+html[data-theme="light"] .joy-card,
+html[data-theme="light"] .mascot-card,
+html[data-theme="light"] .control-deck,
+html[data-theme="light"] .card-panel,
+html[data-theme="light"] .group-card,
+html[data-theme="light"] .single-act-card,
+html[data-theme="light"] .modal-box {
+  background: #FFFFFF;
+  border-color: #CBD5E1;
+  box-shadow: 0 4px 0 rgba(148, 163, 184, 0.25);
+}
+
+html[data-theme="light"] .joy-badge,
+html[data-theme="light"] .joy-readout,
+html[data-theme="light"] .speech-bubble,
+html[data-theme="light"] .status-tag,
+html[data-theme="light"] .speed-seg,
+html[data-theme="light"] .plotter-toolbar,
+html[data-theme="light"] .stat-item,
+html[data-theme="light"] .ble-tip-box,
+html[data-theme="light"] .step-pill {
+  background: #F1F5F9;
+  border-color: #CBD5E1;
+  color: #0F172A;
+}
+
+html[data-theme="light"] .joy-base {
+  background: radial-gradient(circle at 35% 30%, #FFFFFF, #E2E8F0 75%, #CBD5E1 100%);
+  border-color: #94A3B8;
+}
+
+html[data-theme="light"] .joy-knob {
+  background: radial-gradient(circle at 35% 30%, #60A5FA, #2563EB 80%);
+  border-color: #1D4ED8;
+  box-shadow: 0 5px 0 #1E40AF, 0 8px 16px rgba(37, 99, 235, 0.35);
+}
+
+html[data-theme="light"] .quick-act-btn,
+html[data-theme="light"] .btn-chip,
+html[data-theme="light"] .cute-input {
+  background: #F8FAFC;
+  border-color: #CBD5E1;
+  color: #0F172A;
+}
+
+html[data-theme="light"] .btn-ble {
+  background: #2563EB;
+  border-color: #1D4ED8;
+  color: #FFFFFF;
+}
+
+/* ==================== 默认深色主题 (Dark) ==================== */
+html[data-theme="dark"] {
+  --bg-cream: #0B1120;
+  --bg-dot: #1E293B;
+  --card-bg: #131C31;
+  --card-soft: #1E293B;
+  --nl-yellow: #38BDF8;
+  --nl-yellow-deep: #0284C7;
+  --nl-yellow-shadow: #0369A1;
+  --nl-brown: #F1F5F9;
+  --nl-brown-soft: #94A3B8;
+  --nl-border: #26334D;
+  --shadow-card: 0 4px 0 rgba(2, 6, 23, 0.65), 0 12px 28px rgba(0, 0, 0, 0.35);
+}
+
+html[data-theme="dark"] body {
+  background-color: #0B1120;
+  background-image: none;
+  color: #F1F5F9;
+}
+
+html[data-theme="dark"] .topbar {
+  background: rgba(15, 23, 42, 0.94);
+  border-bottom-color: #26334D;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+}
+
+html[data-theme="dark"] .nav-pills {
+  background: #1E293B;
+  border-color: #334155;
+}
+
+html[data-theme="dark"] .nav-pill {
+  color: #94A3B8;
+}
+
+html[data-theme="dark"] .nav-pill.active,
+html[data-theme="dark"] .seg-btn.active,
+html[data-theme="dark"] .theme-opt.active {
+  background: #0284C7;
+  color: #FFFFFF;
+  border-color: #38BDF8;
+  box-shadow: 0 2px 0 #075985;
+}
+
+html[data-theme="dark"] .joy-card,
+html[data-theme="dark"] .mascot-card,
+html[data-theme="dark"] .control-deck,
+html[data-theme="dark"] .card-panel,
+html[data-theme="dark"] .group-card,
+html[data-theme="dark"] .single-act-card,
+html[data-theme="dark"] .modal-box {
+  background: #131C31;
+  border-color: #26334D;
+  box-shadow: 0 4px 0 rgba(2, 6, 23, 0.7);
+}
+
+html[data-theme="dark"] .joy-badge,
+html[data-theme="dark"] .joy-readout,
+html[data-theme="dark"] .speech-bubble,
+html[data-theme="dark"] .status-tag,
+html[data-theme="dark"] .speed-seg,
+html[data-theme="dark"] .plotter-toolbar,
+html[data-theme="dark"] .stat-item,
+html[data-theme="dark"] .ble-tip-box,
+html[data-theme="dark"] .step-pill,
+html[data-theme="dark"] .mascot-frame {
+  background: #1E293B;
+  border-color: #334155;
+  color: #E2E8F0;
+}
+
+html[data-theme="dark"] .joy-base {
+  background: radial-gradient(circle at 35% 30%, #1E293B, #0F172A 78%, #020617 100%);
+  border-color: #38BDF8;
+}
+
+html[data-theme="dark"] .joy-knob {
+  background: radial-gradient(circle at 35% 30%, #38BDF8, #0284C7 80%);
+  border-color: #7DD3FC;
+  box-shadow: 0 5px 0 #075985, 0 8px 18px rgba(56, 189, 248, 0.35);
+}
+
+html[data-theme="dark"] .dir-tag,
+html[data-theme="dark"] .hint-text {
+  color: #94A3B8;
+}
+
+html[data-theme="dark"] .quick-act-btn,
+html[data-theme="dark"] .btn-chip,
+html[data-theme="dark"] .cute-input,
+html[data-theme="dark"] .theme-opt,
+html[data-theme="dark"] .mascot-opt {
+  background: #1E293B;
+  border-color: #334155;
+  color: #F1F5F9;
+}
+
+html[data-theme="dark"] .btn-ble {
+  background: #0284C7;
+  border-color: #38BDF8;
+  color: #FFFFFF;
+}
+
+html[data-theme="dark"] .ble-tip-box code {
+  background: #0F172A;
+  color: #38BDF8;
+}
