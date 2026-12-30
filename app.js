@@ -1232,25 +1232,41 @@
     dom.btnSimToggle.addEventListener('click', () => setSimMode(!state.simMode));
 
     if (dom.btnFullscreen) {
+      const getFsEl = () => document.fullscreenElement || document.webkitFullscreenElement || null;
+      const syncFsBtn = () => {
+        const inFs = !!getFsEl();
+        dom.btnFullscreen.textContent = inFs ? '🗗 退出' : '⛶ 全屏';
+        if (!inFs && screen.orientation && screen.orientation.unlock) {
+          try { screen.orientation.unlock(); } catch {}
+        }
+      };
       dom.btnFullscreen.addEventListener('click', async () => {
         try {
-          if (!document.fullscreenElement) {
-            await document.documentElement.requestFullscreen();
+          if (!getFsEl()) {
+            const req = document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen;
+            if (req) await req.call(document.documentElement);
             if (screen.orientation && screen.orientation.lock) {
               screen.orientation.lock('landscape').catch(() => {});
             }
-            dom.btnFullscreen.textContent = '🗗 退出';
           } else {
-            await document.exitFullscreen();
-            dom.btnFullscreen.textContent = '⛶ 全屏';
+            if (screen.orientation && screen.orientation.unlock) {
+              try { screen.orientation.unlock(); } catch {}
+            }
+            const exit = document.exitFullscreen || document.webkitExitFullscreen;
+            if (exit) await exit.call(document);
           }
+          syncFsBtn();
         } catch {
-          showToast('当前浏览器不支持自动全屏，请直接旋转手机横屏~');
+          if (screen.orientation && screen.orientation.unlock) {
+            try { screen.orientation.unlock(); } catch {}
+          }
+          syncFsBtn();
+          showToast('已切换显示状态（若未退出可轻滑顶部状态栏）');
         }
       });
-      document.addEventListener('fullscreenchange', () => {
-        dom.btnFullscreen.textContent = document.fullscreenElement ? '🗗 退出' : '⛶ 全屏';
-      });
+      document.addEventListener('fullscreenchange', syncFsBtn);
+      document.addEventListener('webkitfullscreenchange', syncFsBtn);
+      syncFsBtn();
     }
 
     dom.mascotCard.addEventListener('click', () => {
