@@ -1863,16 +1863,16 @@ html, body {
   }
 
   #page-drive .joy-base {
-    width: clamp(104px, min(40dvh, 17.5vw), 148px);
-    height: clamp(104px, min(40dvh, 17.5vw), 148px);
-    border-width: 3.5px;
+    width: clamp(86px, min(33dvh, 14vw), 116px);
+    height: clamp(86px, min(33dvh, 14vw), 116px);
+    border-width: 3px;
   }
 
   #page-drive .joy-knob {
-    width: clamp(40px, min(14dvh, 6.5vw), 54px);
-    height: clamp(40px, min(14dvh, 6.5vw), 54px);
-    margin-left: calc(clamp(40px, min(14dvh, 6.5vw), 54px) / -2);
-    margin-top: calc(clamp(40px, min(14dvh, 6.5vw), 54px) / -2);
+    width: clamp(34px, min(12dvh, 5.4vw), 46px);
+    height: clamp(34px, min(12dvh, 5.4vw), 46px);
+    margin-left: calc(clamp(34px, min(12dvh, 5.4vw), 46px) / -2);
+    margin-top: calc(clamp(34px, min(12dvh, 5.4vw), 46px) / -2);
   }
 
   #page-drive .knob-paw {
@@ -2417,4 +2417,43 @@ html[data-theme="dark"] .mcu-kv {
 
 html[data-theme="dark"] .mcu-rx-box .mv {
   color: #38BDF8;
+}
+
+/* ==================== 左右角紧凑摇杆 + 上方独立数值显示区 ==================== */
+.joy-corner-col {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.corner-info-box {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: 100%;
+}
+
+.corner-kv-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.corner-kv-2 {
+  grid-template-columns: 0.85fr 1.15fr;
+}
+
+.corner-opt-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  font-size: 10.5px;
+}
+
+.joy-stage-bottom {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 4px;
 }
