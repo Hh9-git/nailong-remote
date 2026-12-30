@@ -2117,12 +2117,6 @@
         // 实体按键边缘触发（完整 GameSir X5 Lite 原生配置）：
         // A/B/X/Y -> 快捷动作 1~4；LB/RB -> 速度降/升档；LT/RT -> 按住临时精细/冲刺；
         // Menu(9) -> 解锁/锁定；View(8) -> 急停；十字键 ↑↓←→ (12~15) -> 动作连招组 1~4
-        const gpStatusEl = document.getElementById('gpConfigStatus');
-        if (gpStatusEl && !gpStatusEl.dataset.boundId) {
-          gpStatusEl.dataset.boundId = gp.id;
-          gpStatusEl.textContent = `已直连：${gp.id}（${gp.axes.length} 轴 · ${gp.buttons.length} 键 · 60Hz 原生直控）`;
-        }
-
         const pressed = (idx) => !!(gp.buttons && gp.buttons[idx] && (gp.buttons[idx].pressed || gp.buttons[idx].value > 0.45));
         const onEdge = (idx, fn) => {
           const cur = pressed(idx);
