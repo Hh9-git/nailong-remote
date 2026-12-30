@@ -1994,6 +1994,8 @@
     let hadActiveStick = false;
     let lastPointerTouchMs = 0;
     let smoothLx = 0, smoothLy = 0, smoothRx = 0, smoothRy = 0;
+    let preferredPadIdx = -1;
+    let lastDiagUpdateMs = 0;
 
     // 监听触摸事件：若用户正在用手指或 PadControl 触控模式拖动摇杆，短时屏蔽 Gamepad API 避免双源抢占跳变
     const markPointerTouch = () => { lastPointerTouchMs = performance.now(); };
@@ -2005,6 +2007,19 @@
       dom.rightJoyBase.addEventListener('pointerdown', markPointerTouch, { passive: true });
       dom.rightJoyBase.addEventListener('pointermove', markPointerTouch, { passive: true });
     }
+
+    const pickBestGamepad = () => {
+      const pads = navigator.getGamepads ? Array.from(navigator.getGamepads()) : [];
+      const valid = pads.filter((p) => p && p.connected && ((p.axes && p.axes.length >= 2) || (p.buttons && p.buttons.length >= 4)));
+      if (!valid.length) return null;
+      const byName = valid.find((p) => /gamesir|x5|xbox|gamepad|controller|joystick/i.test(p.id || ''));
+      if (byName) return byName;
+      if (preferredPadIdx >= 0) {
+        const byIdx = valid.find((p) => p.index === preferredPadIdx);
+        if (byIdx) return byIdx;
+      }
+      return valid.sort((a, b) => (b.axes?.length || 0) - (a.axes?.length || 0))[0];
+    };
 
     const applyKnobVisual = (baseEl, knobEl, nx, ny, isRight) => {
       if (!baseEl || !knobEl) return;
@@ -2021,18 +2036,19 @@
     };
 
     window.addEventListener('gamepadconnected', (e) => {
+      preferredPadIdx = e.gamepad.index;
       if (badge) {
         badge.classList.remove('hidden');
         badge.textContent = '🎮 手柄直连';
-        badge.title = `已直连：${e.gamepad.id}（建议 PadControl 切「原生模式」享零跳变 60Hz 丝滑直控）`;
+        badge.title = `已直连：${e.gamepad.id}`;
       }
-      addLog('sys', `已直连实体手柄：${e.gamepad.id}`);
+      addLog('sys', `已直连实体手柄：${e.gamepad.id} (mapping=${e.gamepad.mapping}, axes=${e.gamepad.axes.length})`);
       showToast('检测到实体手柄！可直接推双摇杆控车 🎮');
     });
 
     window.addEventListener('gamepaddisconnected', () => {
-      const anyLeft = Array.from(navigator.getGamepads ? navigator.getGamepads() : []).some(Boolean);
-      if (!anyLeft && badge) badge.classList.add('hidden');
+      const gp = pickBestGamepad();
+      if (!gp && badge) badge.classList.add('hidden');
       if (hadActiveStick) {
         hadActiveStick = false;
         smoothLx = smoothLy = smoothRx = smoothRy = 0;
@@ -2043,12 +2059,18 @@
     });
 
     const poll = () => {
-      const pads = navigator.getGamepads ? navigator.getGamepads() : [];
-      const gp = Array.from(pads).find((p) => p && p.connected);
+      const gp = pickBestGamepad();
       if (gp) {
         if (badge && badge.classList.contains('hidden')) badge.classList.remove('hidden');
+        const nowPerf = performance.now();
+        const gpStatusEl = document.getElementById('gpConfigStatus');
+        if (gpStatusEl && nowPerf - lastDiagUpdateMs > 180) {
+          lastDiagUpdateMs = nowPerf;
+          const axStr = Array.from(gp.axes || []).slice(0, 6).map((v) => v.toFixed(2)).join(', ');
+          gpStatusEl.textContent = `已直连：${gp.id} [${gp.mapping || 'raw'}] 轴=[${axStr}]`;
+        }
         // 若 350ms 内有手指或 PadControl 模拟触屏拖动，避免双源互相覆盖跳变
-        const pointerBusy = state.leftJoy.active || state.rightJoy.active || (performance.now() - lastPointerTouchMs < 350);
+        const pointerBusy = state.leftJoy.active || state.rightJoy.active || (nowPerf - lastPointerTouchMs < 350);
         if (!pointerBusy) {
           const dz = Math.max(0.1, state.settings.deadzone / 100);
           const ax = (i) => (gp.axes && gp.axes.length > i ? gp.axes[i] : 0);
