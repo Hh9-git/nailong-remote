@@ -788,6 +788,29 @@
     if (dTr) dTr.textContent = `${state.txCount}/${state.rxCount}`;
     if (dRx) dRx.textContent = state.lastRx || '--';
 
+    // 自动把下位机回传的最近 4 个解析通道数值同步到左侧 CH1~CH4 数值格
+    const P = state.plotter;
+    if (P && P.channelOrder && P.channelOrder.length) {
+      for (let i = 0; i < 4; i++) {
+        const name = P.channelOrder[i];
+        const kEl = document.getElementById(`mcuK${i}`);
+        const vEl = document.getElementById(`mcuV${i}`);
+        if (name && kEl && vEl && P.channels[name]) {
+          kEl.textContent = name;
+          vEl.textContent = formatNum(P.channels[name].last);
+        }
+      }
+    }
+
+    // 同步右侧迷你 RX 实时回传流（最近 3 条）
+    const rxFeed = document.getElementById('driveRxFeed');
+    if (rxFeed && state.logs && state.logs.length) {
+      const rxLines = state.logs.filter((l) => l.dir === 'rx').slice(-3);
+      if (rxLines.length) {
+        rxFeed.textContent = rxLines.map((l) => `${l.time.slice(3)} ${l.msg}`).join('\n');
+      }
+    }
+
     updateMascotUI();
   }
 

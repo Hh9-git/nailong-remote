@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="assets/nl_wave.png" />
   <title>奶龙蓝牙遥控器 · Nailong BLE Controller</title>
-  <link rel="stylesheet" href="style.css?v=16" />
+  <link rel="stylesheet" href="style.css?v=17" />
 </head>
 <body>
   <!-- 顶部状态与导航栏 -->
@@ -60,28 +60,30 @@
     <!-- ==================== 页面 1：双摇杆驾驶舱 ==================== -->
     <section id="page-drive" class="page active" aria-label="双摇杆遥控主页">
       <div class="drive-grid">
-        <!-- 左栏：上方下位机位姿数值 + 左下角紧凑摇杆 -->
+        <!-- 左栏：上方下位机位姿 + 自定义传感器数值槽 + 左下角迷你摇杆指示盘 -->
         <div class="joy-card joy-corner-col">
           <div class="corner-info-box">
             <div class="joy-header">
-              <span class="joy-badge">左摇杆 XY</span>
+              <span class="joy-badge">LS</span>
               <span class="joy-readout" id="leftReadout">VX:0 VY:0</span>
             </div>
             <div class="corner-kv-grid">
-              <div class="mcu-kv"><span class="mk">X (mm)</span><span class="mv" id="driveOpsX">0</span></div>
-              <div class="mcu-kv"><span class="mk">Y (mm)</span><span class="mv" id="driveOpsY">0</span></div>
-              <div class="mcu-kv"><span class="mk">H (°)</span><span class="mv" id="driveOpsH">0.0</span></div>
+              <div class="mcu-kv"><span class="mk">X</span><span class="mv" id="driveOpsX">0</span></div>
+              <div class="mcu-kv"><span class="mk">Y</span><span class="mv" id="driveOpsY">0</span></div>
+              <div class="mcu-kv"><span class="mk">H°</span><span class="mv" id="driveOpsH">0.0</span></div>
+            </div>
+            <div class="corner-kv-grid corner-kv-2" id="mcuCustomGrid">
+              <div class="mcu-kv"><span class="mk" id="mcuK0">CH1</span><span class="mv" id="mcuV0">--</span></div>
+              <div class="mcu-kv"><span class="mk" id="mcuK1">CH2</span><span class="mv" id="mcuV1">--</span></div>
+              <div class="mcu-kv"><span class="mk" id="mcuK2">CH3</span><span class="mv" id="mcuV2">--</span></div>
+              <div class="mcu-kv"><span class="mk" id="mcuK3">CH4</span><span class="mv" id="mcuV3">--</span></div>
             </div>
           </div>
-          <div class="joy-stage joy-stage-bottom">
-            <div class="joy-base" id="leftJoyBase" data-joy="left">
+          <div class="joy-stage joy-stage-bottom joy-stage-left">
+            <div class="joy-base joy-mini" id="leftJoyBase" data-joy="left">
               <div class="joy-ring"></div>
               <div class="joy-cross-h"></div>
               <div class="joy-cross-v"></div>
-              <span class="dir-tag dir-n">前</span>
-              <span class="dir-tag dir-s">后</span>
-              <span class="dir-tag dir-w">左</span>
-              <span class="dir-tag dir-e">右</span>
               <div class="joy-knob" id="leftJoyKnob">
                 <div class="knob-shine"></div>
                 <span class="knob-paw">🐾</span>
@@ -145,17 +147,18 @@
           </div>
         </div>
 
-        <!-- 右栏：上方下位机通信/回传数值 + 右下角紧凑摇杆 -->
+        <!-- 右栏：上方通信统计 + 下位机实时回传迷你监视器 + 右下角迷你摇杆指示盘 -->
         <div class="joy-card joy-corner-col">
           <div class="corner-info-box">
             <div class="joy-header">
-              <span class="joy-badge">右摇杆 W</span>
+              <span class="joy-badge">RS</span>
               <span class="joy-readout" id="rightReadout">W: 0</span>
             </div>
             <div class="corner-kv-grid corner-kv-2">
-              <div class="mcu-kv"><span class="mk">TX / RX</span><span class="mv" id="driveTxRx">0/0</span></div>
-              <div class="mcu-kv mcu-rx-box"><span class="mk">下位机 RX</span><span class="mv" id="driveLastRx">--</span></div>
+              <div class="mcu-kv"><span class="mk">TX/RX</span><span class="mv" id="driveTxRx">0/0</span></div>
+              <div class="mcu-kv mcu-rx-box"><span class="mk">最近 RX</span><span class="mv" id="driveLastRx">--</span></div>
             </div>
+            <div class="mcu-rx-feed" id="driveRxFeed">等待下位机回传数据...</div>
             <div class="corner-opt-row">
               <label class="mini-toggle">
                 <input type="checkbox" id="chkRightHorizontalOnly" checked />
@@ -163,15 +166,11 @@
               </label>
             </div>
           </div>
-          <div class="joy-stage joy-stage-bottom">
-            <div class="joy-base" id="rightJoyBase" data-joy="right">
+          <div class="joy-stage joy-stage-bottom joy-stage-right">
+            <div class="joy-base joy-mini" id="rightJoyBase" data-joy="right">
               <div class="joy-ring"></div>
               <div class="joy-cross-h"></div>
               <div class="joy-cross-v"></div>
-              <span class="dir-tag dir-n" id="rightTagN">↑</span>
-              <span class="dir-tag dir-s" id="rightTagS">↓</span>
-              <span class="dir-tag dir-w">左旋</span>
-              <span class="dir-tag dir-e">右旋</span>
               <div class="joy-knob joy-knob-peach" id="rightJoyKnob">
                 <div class="knob-shine"></div>
                 <span class="knob-paw">⭐</span>
@@ -587,6 +586,6 @@
   <!-- 底部轻提示 Toast -->
   <div class="toast-wrap" id="toastWrap"></div>
 
-  <script src="app.js?v=16"></script>
+  <script src="app.js?v=17"></script>
 </body>
 </html>

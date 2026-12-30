@@ -1863,16 +1863,17 @@ html, body {
   }
 
   #page-drive .joy-base {
-    width: clamp(86px, min(33dvh, 14vw), 116px);
-    height: clamp(86px, min(33dvh, 14vw), 116px);
-    border-width: 3px;
+    width: clamp(56px, 21dvh, 72px);
+    height: clamp(56px, 21dvh, 72px);
+    border-width: 2.5px;
   }
 
   #page-drive .joy-knob {
-    width: clamp(34px, min(12dvh, 5.4vw), 46px);
-    height: clamp(34px, min(12dvh, 5.4vw), 46px);
-    margin-left: calc(clamp(34px, min(12dvh, 5.4vw), 46px) / -2);
-    margin-top: calc(clamp(34px, min(12dvh, 5.4vw), 46px) / -2);
+    width: clamp(22px, 8dvh, 28px);
+    height: clamp(22px, 8dvh, 28px);
+    margin-left: calc(clamp(22px, 8dvh, 28px) / -2);
+    margin-top: calc(clamp(22px, 8dvh, 28px) / -2);
+    border-width: 2px;
   }
 
   #page-drive .knob-paw {
@@ -2455,5 +2456,41 @@ html[data-theme="dark"] .mcu-rx-box .mv {
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  padding-bottom: 4px;
+  padding-bottom: 2px;
+}
+
+.joy-stage-left {
+  justify-content: flex-start;
+  padding-left: 2px;
+}
+
+.joy-stage-right {
+  justify-content: flex-end;
+  padding-right: 2px;
+}
+
+.joy-mini .knob-shine {
+  display: none;
+}
+
+.mcu-rx-feed {
+  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+  font-size: 9.5px;
+  line-height: 1.35;
+  padding: 5px 6px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.06);
+  border: 1.5px solid var(--nl-border);
+  color: var(--nl-brown-soft);
+  white-space: pre-wrap;
+  word-break: break-all;
+  min-height: 44px;
+  max-height: 62px;
+  overflow: hidden;
+}
+
+html[data-theme="dark"] .mcu-rx-feed {
+  background: rgba(2, 6, 23, 0.55);
+  border-color: #334155;
+  color: #94A3B8;
 }
