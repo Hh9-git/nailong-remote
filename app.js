@@ -1163,6 +1163,10 @@
     document.querySelectorAll('#themeSwitcher .theme-opt').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.themeVal === valid);
     });
+    const brandTitle = document.querySelector('.brand-title');
+    if (brandTitle) {
+      brandTitle.textContent = valid === 'nailong' ? '奶龙遥控器' : 'BLE 遥控器';
+    }
   }
 
   /* ==================== 设置页与奶龙图鉴 ==================== */

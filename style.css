@@ -2244,3 +2244,47 @@ html[data-theme="dark"] .ble-tip-box code {
   background: #0F172A;
   color: #38BDF8;
 }
+
+/* ==================== 浅色/深色纯净专业模式：隐藏所有奶龙元素 ==================== */
+html[data-theme="light"] .brand-avatar,
+html[data-theme="dark"] .brand-avatar,
+html[data-theme="light"] .mascot-frame,
+html[data-theme="dark"] .mascot-frame,
+html[data-theme="light"] .speech-bubble,
+html[data-theme="dark"] .speech-bubble,
+html[data-theme="light"] .mini-nl,
+html[data-theme="dark"] .mini-nl,
+html[data-theme="light"] .runner-nl,
+html[data-theme="dark"] .runner-nl,
+html[data-theme="light"] .nailong-only-card,
+html[data-theme="dark"] .nailong-only-card,
+html[data-theme="light"] .knob-paw,
+html[data-theme="dark"] .knob-paw {
+  display: none !important;
+}
+
+/* 纯净模式下中间状态栏改为紧凑专业遥测条，留出更多操作空间 */
+html[data-theme="light"] #page-drive .mascot-card,
+html[data-theme="dark"] #page-drive .mascot-card {
+  padding: 8px 12px;
+  gap: 8px;
+}
+
+html[data-theme="light"] #page-drive .status-pills,
+html[data-theme="dark"] #page-drive .status-pills {
+  flex-direction: row;
+  width: 100%;
+  justify-content: space-between;
+  margin-top: 0;
+}
+
+/* 纯净模式下摇杆中心显示极简准星圆点 */
+html[data-theme="light"] .joy-knob::after,
+html[data-theme="dark"] .joy-knob::after {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.6);
+}
