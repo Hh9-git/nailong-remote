@@ -1862,17 +1862,19 @@ html, body {
     min-height: 0;
   }
 
-  #page-drive .joy-base {
-    width: clamp(56px, 21dvh, 72px);
-    height: clamp(56px, 21dvh, 72px);
+  #page-drive .joy-base,
+  #page-drive .joy-base.joy-mini {
+    width: clamp(58px, 19dvh, 72px);
+    height: clamp(58px, 19dvh, 72px);
     border-width: 2.5px;
   }
 
-  #page-drive .joy-knob {
-    width: clamp(22px, 8dvh, 28px);
-    height: clamp(22px, 8dvh, 28px);
-    margin-left: calc(clamp(22px, 8dvh, 28px) / -2);
-    margin-top: calc(clamp(22px, 8dvh, 28px) / -2);
+  #page-drive .joy-knob,
+  #page-drive .joy-mini .joy-knob {
+    width: clamp(24px, 8dvh, 30px);
+    height: clamp(24px, 8dvh, 30px);
+    margin-left: calc(clamp(24px, 8dvh, 30px) / -2);
+    margin-top: calc(clamp(24px, 8dvh, 30px) / -2);
     border-width: 2px;
   }
 
@@ -2025,10 +2027,6 @@ html, body {
   #page-drive .quick-act-btn {
     padding: 3px 4px;
     font-size: 10px;
-  }
-  #page-drive .joy-base {
-    width: clamp(106px, 44dvh, 148px);
-    height: clamp(106px, 44dvh, 148px);
   }
 }
 
@@ -2467,6 +2465,31 @@ html[data-theme="dark"] .mcu-rx-box .mv {
 .joy-stage-right {
   justify-content: flex-end;
   padding-right: 2px;
+}
+
+.joy-mini {
+  width: 72px !important;
+  height: 72px !important;
+  border-width: 2.5px !important;
+}
+
+.joy-mini .joy-ring {
+  inset: 11px;
+  border-width: 1.5px;
+}
+
+.joy-mini .joy-knob {
+  width: 28px !important;
+  height: 28px !important;
+  margin-left: -14px !important;
+  margin-top: -14px !important;
+  border-width: 2px !important;
+  box-shadow: 0 3px 0 var(--nl-yellow-shadow), 0 4px 8px rgba(0, 0, 0, 0.2) !important;
+}
+
+.joy-mini .joy-knob::after {
+  width: 6px !important;
+  height: 6px !important;
 }
 
 .joy-mini .knob-shine {

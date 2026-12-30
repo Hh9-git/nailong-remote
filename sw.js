@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nailong-remote-pwa-v17';
+const CACHE_NAME = 'nailong-remote-pwa-v18';
 const PRECACHE_URLS = [
   './',
   './index.html',
