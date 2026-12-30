@@ -1825,10 +1825,10 @@ html, body {
     padding: 6px max(10px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
   }
 
-  /* 驾驶页强制三栏一屏自适应任意横屏尺寸：左摇杆 | 奶龙控制台 | 右摇杆 */
+  /* 驾驶页三栏一屏：两侧紧凑摇杆 + 中间宽大动作控制台 */
   #page-drive .drive-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(240px, 1.18fr) minmax(0, 1fr);
+    grid-template-columns: minmax(140px, 0.72fr) minmax(330px, 1.85fr) minmax(140px, 0.72fr);
     gap: 8px;
     height: calc(100dvh - 58px);
     min-height: 0;
@@ -1863,16 +1863,16 @@ html, body {
   }
 
   #page-drive .joy-base {
-    width: clamp(118px, min(46dvh, 23vw), 192px);
-    height: clamp(118px, min(46dvh, 23vw), 192px);
-    border-width: 4px;
+    width: clamp(104px, min(40dvh, 17.5vw), 148px);
+    height: clamp(104px, min(40dvh, 17.5vw), 148px);
+    border-width: 3.5px;
   }
 
   #page-drive .joy-knob {
-    width: clamp(48px, min(16dvh, 8.5vw), 70px);
-    height: clamp(48px, min(16dvh, 8.5vw), 70px);
-    margin-left: calc(clamp(48px, min(16dvh, 8.5vw), 70px) / -2);
-    margin-top: calc(clamp(48px, min(16dvh, 8.5vw), 70px) / -2);
+    width: clamp(40px, min(14dvh, 6.5vw), 54px);
+    height: clamp(40px, min(14dvh, 6.5vw), 54px);
+    margin-left: calc(clamp(40px, min(14dvh, 6.5vw), 54px) / -2);
+    margin-top: calc(clamp(40px, min(14dvh, 6.5vw), 54px) / -2);
   }
 
   #page-drive .knob-paw {
@@ -1977,14 +1977,26 @@ html, body {
   }
 
   #page-drive .quick-btns {
-    gap: 4px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
   }
 
   #page-drive .quick-act-btn {
-    padding: 4px 5px;
+    padding: 5px 4px;
     font-size: 10.5px;
-    border-radius: 8px;
+    border-radius: 9px;
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    gap: 3px;
+  }
+
+  #page-drive .quick-groups {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
+    margin-top: 5px;
   }
 }
 
@@ -2287,4 +2299,69 @@ html[data-theme="dark"] .joy-knob::after {
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.9);
   box-shadow: 0 0 8px rgba(255, 255, 255, 0.6);
+}
+
+/* ==================== 中间扩展动作模块与连招键位徽章 ==================== */
+.quick-groups {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.quick-grp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px 6px;
+  border-radius: 10px;
+  border: 2px solid var(--sky-shadow);
+  background: rgba(59, 130, 246, 0.12);
+  color: var(--nl-brown);
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: transform 0.1s ease;
+}
+
+.quick-grp-btn:active {
+  transform: scale(0.96);
+}
+
+.qa-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pad-k {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 3px;
+  border-radius: 4px;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 9.5px;
+  font-weight: 800;
+  background: rgba(100, 116, 139, 0.22);
+  color: var(--nl-brown);
+  flex-shrink: 0;
+}
+
+.pad-k-grp {
+  background: var(--nl-yellow-deep);
+  color: #FFFFFF;
+}
+
+html[data-theme="dark"] .quick-grp-btn {
+  background: rgba(56, 189, 248, 0.14);
+  border-color: #0284C7;
+  color: #E0F2FE;
 }

@@ -929,18 +929,39 @@
   /* ==================== 动作指令库 & 动作指令组 ==================== */
   function renderQuickActions() {
     dom.quickActionBtns.innerHTML = '';
-    const quicks = state.singleActions.filter(a => a.quick).slice(0, 4);
-    if (quicks.length === 0) {
-      dom.quickActionBtns.innerHTML = '<div class="hint-text">可在「动作组」页勾选快捷动作</div>';
-      return;
+    // 优先展示勾选为快捷的单步动作，再补齐其余动作，最多 8 个（4x2 网格）
+    const quicks = state.singleActions.filter(a => a.quick);
+    const rest = state.singleActions.filter(a => !a.quick);
+    const list = [...quicks, ...rest].slice(0, 8);
+    const keyHints = ['A', 'B', 'X', 'Y'];
+
+    if (list.length === 0) {
+      dom.quickActionBtns.innerHTML = '<div class="hint-text">可在「动作组」页添加动作</div>';
+    } else {
+      list.forEach((act, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'quick-act-btn';
+        const kBadge = idx < 4 ? `<kbd class="pad-k">${keyHints[idx]}</kbd>` : '';
+        btn.innerHTML = `${kBadge}<span>${act.icon || '✨'}</span><span class="qa-name">${escapeHtml(act.name)}</span>`;
+        btn.addEventListener('click', () => triggerSingleAction(act));
+        dom.quickActionBtns.appendChild(btn);
+      });
     }
-    quicks.forEach(act => {
-      const btn = document.createElement('button');
-      btn.className = 'quick-act-btn';
-      btn.innerHTML = `<span>${act.icon}</span><span>${escapeHtml(act.name)}</span>`;
-      btn.addEventListener('click', () => triggerSingleAction(act));
-      dom.quickActionBtns.appendChild(btn);
-    });
+
+    // 中间底部渲染动作连招组快捷按键（最多 4 个，对应手柄十字键 ↑ ↓ ← →）
+    const grpWrap = document.getElementById('quickGroupBtns');
+    if (grpWrap) {
+      grpWrap.innerHTML = '';
+      const dpadHints = ['↑', '↓', '←', '→'];
+      state.groups.slice(0, 4).forEach((grp, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'quick-grp-btn';
+        btn.innerHTML = `<kbd class="pad-k pad-k-grp">${dpadHints[idx] || '▶'}</kbd><span class="qa-name">${escapeHtml(grp.name)}</span>`;
+        btn.title = grp.desc || grp.name;
+        btn.addEventListener('click', () => runActionGroup(grp));
+        grpWrap.appendChild(btn);
+      });
+    }
   }
 
   function renderSingleActions() {
@@ -2077,7 +2098,7 @@
         else if (rtDown && !ltDown) state.speedScale = 1.0;
         else if (!ltDown && !rtDown) state.speedScale = prevButtons.get('bSavedSpeed') || 0.7;
         document.querySelectorAll('.seg-btn').forEach((b) => {
-          b.classList.toggle('active', Math.abs(Number(b.dataset.speed) - state.speedScale) < 0.05);
+          b.classList.toggle('active', Math.abs(Number(b.dataset.scale) - state.speedScale) < 0.05);
         });
         recalcVelocity();
       }
@@ -2090,7 +2111,7 @@
         state.speedScale = gears[idx];
         prevButtons.set('bSavedSpeed', state.speedScale);
         document.querySelectorAll('.seg-btn').forEach((b) => {
-          b.classList.toggle('active', Math.abs(Number(b.dataset.speed) - state.speedScale) < 0.05);
+          b.classList.toggle('active', Math.abs(Number(b.dataset.scale) - state.speedScale) < 0.05);
         });
         recalcVelocity();
         showToast(`速度档位：${Math.round(state.speedScale * 100)}%`);
