@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nailong-remote-pwa-v2';
+const CACHE_NAME = 'nailong-remote-pwa-v3';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -34,8 +34,10 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     fetch(event.request)
       .then((resp) => {
-        const clone = resp.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+        if (resp && resp.ok) {
+          const clone = resp.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+        }
         return resp;
       })
       .catch(() => caches.match(event.request))

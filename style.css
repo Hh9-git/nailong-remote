@@ -1753,26 +1753,37 @@ html, body {
 
 /* ==================== 手机横屏专属一屏手柄适配 ==================== */
 @media (orientation: landscape) and (max-height: 540px) {
-  body {
+  html, body {
+    height: 100dvh;
     overflow-x: hidden;
   }
 
   .topbar {
-    padding: 5px max(12px, env(safe-area-inset-right)) 5px max(12px, env(safe-area-inset-left));
-    gap: 8px;
+    padding: max(5px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 5px max(10px, env(safe-area-inset-left));
+    gap: 6px;
     flex-wrap: nowrap;
+    align-items: center;
+    min-height: 44px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .topbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .brand {
+    flex-shrink: 0;
+    gap: 0;
   }
 
   .brand-avatar {
-    width: 32px;
-    height: 32px;
+    width: 30px;
+    height: 30px;
     border-width: 2px;
   }
 
-  .brand-title {
-    font-size: 14px;
-  }
-
+  .brand-text,
   .brand-sub {
     display: none;
   }
@@ -1780,81 +1791,101 @@ html, body {
   .nav-pills {
     width: auto;
     order: 0;
-    padding: 3px;
-    gap: 3px;
+    padding: 2px;
+    gap: 2px;
+    flex-shrink: 0;
+    flex-wrap: nowrap;
   }
 
   .nav-pill {
-    flex: initial;
-    padding: 5px 10px;
-    font-size: 12px;
+    flex: 0 0 auto;
+    padding: 4px 8px;
+    font-size: 11.5px;
+    gap: 3px;
+    white-space: nowrap;
+  }
+
+  .top-actions {
+    flex-shrink: 0;
+    flex-wrap: nowrap;
     gap: 4px;
+    margin-left: auto;
   }
 
   .btn-chip {
-    padding: 5px 10px;
-    font-size: 12px;
-    gap: 5px;
+    padding: 4px 8px;
+    font-size: 11px;
+    gap: 4px;
     white-space: nowrap;
+    flex-shrink: 0;
   }
 
   .main-wrap {
     max-width: 100%;
-    padding: 8px max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left));
+    padding: 6px max(10px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
   }
 
-  /* 驾驶页强制三栏一屏：左摇杆 | 奶龙控制台 | 右摇杆 */
+  /* 驾驶页强制三栏一屏自适应任意横屏尺寸：左摇杆 | 奶龙控制台 | 右摇杆 */
   #page-drive .drive-grid {
     display: grid;
-    grid-template-columns: minmax(175px, 1fr) minmax(248px, 310px) minmax(175px, 1fr);
-    gap: 10px;
-    height: calc(100dvh - 62px);
-    min-height: 280px;
+    grid-template-columns: minmax(0, 1fr) minmax(240px, 1.18fr) minmax(0, 1fr);
+    gap: 8px;
+    height: calc(100dvh - 58px);
+    min-height: 0;
     align-items: stretch;
   }
 
   #page-drive .joy-card {
     min-height: 0;
     height: 100%;
-    padding: 8px 10px;
-    border-radius: 20px;
+    padding: 7px 9px;
+    border-radius: 18px;
     border-width: 2.5px;
     box-shadow: 0 4px 0 rgba(235, 196, 86, 0.35);
+    overflow: hidden;
+  }
+
+  #page-drive .joy-header {
+    flex-wrap: nowrap;
+    gap: 4px;
   }
 
   #page-drive .joy-badge,
   #page-drive .joy-readout {
-    font-size: 11px;
-    padding: 3px 8px;
+    font-size: 10.5px;
+    padding: 2px 7px;
+    white-space: nowrap;
   }
 
   #page-drive .joy-stage {
-    padding: 4px 0;
+    padding: 2px 0;
+    min-height: 0;
   }
 
   #page-drive .joy-base {
-    width: clamp(140px, 47dvh, 196px);
-    height: clamp(140px, 47dvh, 196px);
+    width: clamp(118px, min(46dvh, 23vw), 192px);
+    height: clamp(118px, min(46dvh, 23vw), 192px);
     border-width: 4px;
   }
 
   #page-drive .joy-knob {
-    width: clamp(54px, 17dvh, 72px);
-    height: clamp(54px, 17dvh, 72px);
-    margin-left: calc(clamp(54px, 17dvh, 72px) / -2);
-    margin-top: calc(clamp(54px, 17dvh, 72px) / -2);
+    width: clamp(48px, min(16dvh, 8.5vw), 70px);
+    height: clamp(48px, min(16dvh, 8.5vw), 70px);
+    margin-left: calc(clamp(48px, min(16dvh, 8.5vw), 70px) / -2);
+    margin-top: calc(clamp(48px, min(16dvh, 8.5vw), 70px) / -2);
   }
 
   #page-drive .knob-paw {
-    font-size: 20px;
+    font-size: 19px;
   }
 
   #page-drive .joy-footer {
-    padding-top: 4px;
+    padding-top: 3px;
   }
 
   #page-drive .hint-text {
-    font-size: 10.5px;
+    font-size: 10px;
+    white-space: nowrap;
   }
 
   #page-drive .center-console {
@@ -1862,7 +1893,7 @@ html, body {
     order: 0;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 7px;
     height: 100%;
     min-height: 0;
   }
@@ -1872,17 +1903,17 @@ html, body {
     flex-wrap: wrap;
     justify-content: center;
     align-items: center;
-    gap: 8px;
-    padding: 8px 10px;
-    border-radius: 18px;
+    gap: 6px;
+    padding: 6px 8px;
+    border-radius: 16px;
     border-width: 2.5px;
     box-shadow: 0 4px 0 rgba(235, 196, 86, 0.35);
   }
 
   #page-drive .speech-bubble {
     margin-bottom: 0;
-    padding: 4px 8px;
-    font-size: 11px;
+    padding: 3px 8px;
+    font-size: 10.5px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -1893,38 +1924,40 @@ html, body {
   }
 
   #page-drive .mascot-frame {
-    width: clamp(72px, 23dvh, 96px);
-    height: clamp(72px, 23dvh, 96px);
-    border-radius: 16px;
+    width: clamp(64px, 21dvh, 90px);
+    height: clamp(64px, 21dvh, 90px);
+    border-radius: 14px;
     border-width: 2px;
   }
 
   #page-drive .status-pills {
     flex-direction: column;
     margin-top: 0;
-    gap: 5px;
+    gap: 4px;
   }
 
   #page-drive .status-tag {
-    font-size: 10.5px;
-    padding: 3px 8px;
+    font-size: 10px;
+    padding: 2px 7px;
+    white-space: nowrap;
   }
 
   #page-drive .control-deck {
     flex: 1;
     min-height: 0;
-    padding: 8px 10px;
-    gap: 6px;
-    border-radius: 18px;
+    padding: 7px 9px;
+    gap: 5px;
+    border-radius: 16px;
     border-width: 2.5px;
     box-shadow: 0 4px 0 rgba(235, 196, 86, 0.35);
     justify-content: space-between;
   }
 
   #page-drive .safety-row .btn-3d {
-    padding: 7px 8px;
-    font-size: 12px;
-    border-radius: 11px;
+    padding: 6px 6px;
+    font-size: 11.5px;
+    border-radius: 10px;
+    white-space: nowrap;
   }
 
   #page-drive .speed-box {
@@ -1938,17 +1971,19 @@ html, body {
   }
 
   #page-drive .seg-btn {
-    padding: 4px 2px;
-    font-size: 11px;
+    padding: 3px 2px;
+    font-size: 10.5px;
+    white-space: nowrap;
   }
 
   #page-drive .quick-btns {
-    gap: 5px;
+    gap: 4px;
   }
 
   #page-drive .quick-act-btn {
-    padding: 5px 6px;
-    font-size: 11px;
-    border-radius: 9px;
+    padding: 4px 5px;
+    font-size: 10.5px;
+    border-radius: 8px;
+    white-space: nowrap;
   }
 }
