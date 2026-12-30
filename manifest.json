@@ -1,0 +1,19 @@
+{
+  "name": "奶龙蓝牙遥控器 · Nailong BLE Controller",
+  "short_name": "奶龙遥控器",
+  "description": "可爱奶龙风格 BLE 蓝牙双摇杆机器人遥控器，支持实体手柄直连与串口实时绘图曲线。",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#FFF7E0",
+  "theme_color": "#FFE066",
+  "icons": [
+    {
+      "src": "assets/nl_wave.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,2063 @@
+(() => {
+  'use strict';
+
+  /* ==================== 奶龙图鉴与台词 ==================== */
+  const MASCOTS = {
+    pout:   { img: 'assets/nl_pout.png',   name: '嘟嘴卖萌', line: '主人，连上蓝牙或开模拟模式一起玩吧~' },
+    wave:   { img: 'assets/nl_wave.png',   name: '挥手打招呼', line: '哈喽主人！蓝牙连上啦，好开心~' },
+    sit:    { img: 'assets/nl_sit.png',    name: '乖乖坐着', line: '我乖乖坐好啦！点「解锁出发」就可以开动~' },
+    ready:  { img: 'assets/nl_ready.png',  name: '叉腰就绪', line: '已解锁！推动左右摇杆带我起飞吧！' },
+    run:    { img: 'assets/nl_run.png',    name: '元气奔跑', line: '冲呀冲呀！嗖嗖嗖~ 奶龙全速前进！' },
+    wink:   { img: 'assets/nl_wink.png',   name: '眨眼挥手', line: '收到动作指令！看我帅气完成~' },
+    peace:  { img: 'assets/nl_peace.png',  name: '双手比耶', line: '耶！动作连招大成功，给奶龙点个赞！' },
+    burger: { img: 'assets/nl_burger.png', name: '抱汉堡充能', line: '吃饱大汉堡，调好参数干劲满满！' },
+  };
+
+  const POKE_LINES = [
+    '嘿嘿，别戳我肚子，痒痒的~',
+    '奶龙能量 100%！今天也要稳稳上分！',
+    '主人请给我一个大汉堡 🍔',
+    '双摇杆手感超顺滑，快来试试呀！',
+    '比个耶 ✌️ 一切都在掌控中！',
+  ];
+
+  const BLE_PRESETS = {
+    hc04: { service: '0000ffe0-0000-1000-8000-00805f9b34fb', char: '0000ffe1-0000-1000-8000-00805f9b34fb' },
+    nus:  { service: '6e400001-b5a3-f393-e0a9-e50e24dcca9e', char: '6e400002-b5a3-f393-e0a9-e50e24dcca9e', notify: '6e400003-b5a3-f393-e0a9-e50e24dcca9e' },
+  };
+
+  /* ==================== 默认配置与数据 ==================== */
+  const DEFAULT_SETTINGS = {
+    protocol: 'hc04',
+    blePreset: 'hc04',
+    serviceUuid: BLE_PRESETS.hc04.service,
+    charUuid: BLE_PRESETS.hc04.char,
+    maxMove: 60,
+    maxTurn: 30,
+    deadzone: 10,
+    intervalMs: 80,
+    rightHorizontalOnly: true,
+    mascotMode: 'auto',
+  };
+
+  const DEFAULT_SINGLE_ACTIONS = [
+    { id: 'act_wave',   name: '打招呼挥手', cmd: '!ACT:WAVE#',  icon: '👋', mood: 'wave',   quick: true },
+    { id: 'act_grab',   name: '夹爪抓取',   cmd: '!ACT:GRAB#',  icon: '🦾', mood: 'wink',   quick: true },
+    { id: 'act_drop',   name: '夹爪释放',   cmd: '!ACT:DROP#',  icon: '📦', mood: 'ready',  quick: true },
+    { id: 'act_cheer',  name: '比耶庆祝',   cmd: '!ACT:CHEER#', icon: '✌️', mood: 'peace',  quick: true },
+    { id: 'act_lift_u', name: '机构抬升',   cmd: '!ACT:UP#',    icon: '⬆️', mood: 'run',    quick: false },
+    { id: 'act_lift_d', name: '机构下降',   cmd: '!ACT:DOWN#',  icon: '⬇️', mood: 'sit',    quick: false },
+    { id: 'act_beep',   name: '蜂鸣器嘀嘀', cmd: '!ACT:BEEP#',  icon: '🔔', mood: 'wink',   quick: false },
+    { id: 'act_home',   name: '一键归中',   cmd: '!ACT:HOME#',  icon: '🏠', mood: 'burger', quick: false },
+  ];
+
+  const DEFAULT_GROUPS = [
+    {
+      id: 'grp_intro',
+      name: '开场元气亮相',
+      desc: '解锁 → 挥手打招呼 → 蜂鸣器欢呼 → 比耶定格',
+      steps: [
+        { label: '解锁准备', cmd: '!AA#', delay: 300 },
+        { label: '打招呼挥手', cmd: '!ACT:WAVE#', delay: 800 },
+        { label: '蜂鸣器欢呼', cmd: '!ACT:BEEP#', delay: 500 },
+        { label: '比耶庆祝', cmd: '!ACT:CHEER#', delay: 600 },
+      ],
+    },
+    {
+      id: 'grp_pick',
+      name: '自动抓取抬升连招',
+      desc: '下降对位 → 夹爪抓取 → 抬升到位 → 提示音',
+      steps: [
+        { label: '机构下降', cmd: '!ACT:DOWN#', delay: 700 },
+        { label: '夹爪抓取', cmd: '!ACT:GRAB#', delay: 600 },
+        { label: '机构抬升', cmd: '!ACT:UP#', delay: 800 },
+        { label: '完成提示', cmd: '!ACT:BEEP#', delay: 300 },
+      ],
+    },
+    {
+      id: 'grp_dance',
+      name: '奶龙胜利转圈舞',
+      desc: '左旋半圈 → 右旋半圈 → 停车 → 比耶庆祝',
+      steps: [
+        { label: '开心左旋', cmd: '!QQ#', delay: 650 },
+        { label: '开心右旋', cmd: '!EE#', delay: 650 },
+        { label: '稳稳停下', cmd: '!SS#', delay: 300 },
+        { label: '双手比耶', cmd: '!ACT:CHEER#', delay: 600 },
+      ],
+    },
+    {
+      id: 'grp_safe',
+      name: '一键安全收尾归位',
+      desc: '停车 → 机构归中 → 锁定待机',
+      steps: [
+        { label: '底盘停车', cmd: '!SS#', delay: 300 },
+        { label: '机构归中', cmd: '!ACT:HOME#', delay: 700 },
+        { label: '停车锁定', cmd: '!XX#', delay: 200 },
+      ],
+    },
+  ];
+
+  const STORAGE_KEYS = {
+    settings: 'nl_remote_settings_v1',
+    actions:  'nl_remote_actions_v1',
+    groups:   'nl_remote_groups_v1',
+  };
+
+  /* ==================== 全局运行状态 ==================== */
+  const state = {
+    settings: loadJson(STORAGE_KEYS.settings, DEFAULT_SETTINGS),
+    singleActions: loadJson(STORAGE_KEYS.actions, DEFAULT_SINGLE_ACTIONS),
+    groups: loadJson(STORAGE_KEYS.groups, DEFAULT_GROUPS),
+
+    currentPage: 'drive',
+    simMode: false,
+    bleConnected: false,
+    bleDevice: null,
+    bleWriteChar: null,
+    bleNotifyChar: null,
+    rxBuffer: '',
+
+    unlocked: false,
+    speedScale: 0.7,
+    leftJoy: { x: 0, y: 0, active: false, pointerId: null },
+    rightJoy: { x: 0, y: 0, active: false, pointerId: null },
+    keys: new Set(),
+
+    vx: 0,
+    vy: 0,
+    w: 0,
+    ops: { x: 0, y: 0, heading: 0 },
+
+    txCount: 0,
+    rxCount: 0,
+    lastRx: '--',
+    logs: [],
+
+    runningGroupId: null,
+    runningStepIdx: -1,
+    groupAbortController: null,
+
+    tempMood: null,
+    tempMoodTimer: null,
+    sendTimer: null,
+    wasMoving: false,
+
+    // 串口绘图状态
+    plotter: {
+      paused: false,
+      demoRunning: false,
+      demoTimer: null,
+      demoPhase: 0,
+      source: 'auto',
+      windowSize: 160,
+      autoY: true,
+      yMin: -100,
+      yMax: 100,
+      hoverIdx: -1,
+      maxHistory: 1000,
+      channels: {}, // name -> { color, visible, data: number[], last: number, min: number, max: number }
+      channelOrder: [],
+      timestamps: [],
+    },
+  };
+
+  const PLOT_PALETTE = [
+    '#FFE15D', // 奶龙黄
+    '#5EE8A8', // 薄荷绿
+    '#FF9F5A', // 蜜桃橙
+    '#6EC4FF', // 天空蓝
+    '#FF7B95', // 草莓粉
+    '#C79BFF', // 薰衣草紫
+    '#5CE1E6', // 冰青
+    '#FFD1A9', // 杏桃
+  ];
+
+  const encoder = new TextEncoder();
+  const decoder = new TextDecoder();
+
+  /* ==================== DOM 引用 ==================== */
+  const $ = (id) => document.getElementById(id);
+
+  const dom = {
+    brandAvatar: $('brandAvatar'),
+    connSubText: $('connSubText'),
+    btnFullscreen: $('btnFullscreen'),
+    btnSimToggle: $('btnSimToggle'),
+    btnBleConnect: $('btnBleConnect'),
+    bleBtnText: $('bleBtnText'),
+
+    leftJoyBase: $('leftJoyBase'),
+    leftJoyKnob: $('leftJoyKnob'),
+    leftReadout: $('leftReadout'),
+    rightJoyBase: $('rightJoyBase'),
+    rightJoyKnob: $('rightJoyKnob'),
+    rightReadout: $('rightReadout'),
+    chkRightHorizontalOnly: $('chkRightHorizontalOnly'),
+
+    mascotCard: $('mascotCard'),
+    mascotFrame: $('mascotFrame'),
+    mascotImg: $('mascotImg'),
+    speechBubble: $('speechBubble'),
+    robotStateTag: $('robotStateTag'),
+    protoTag: $('protoTag'),
+
+    btnUnlock: $('btnUnlock'),
+    unlockBtnText: $('unlockBtnText'),
+    btnEstop: $('btnEstop'),
+    speedSegs: $('speedSegs'),
+
+    barVx: $('barVx'), barVy: $('barVy'), barW: $('barW'),
+    valVx: $('valVx'), valVy: $('valVy'), valW: $('valW'),
+    quickActionBtns: $('quickActionBtns'),
+
+    singleActionsGrid: $('singleActionsGrid'),
+    groupsList: $('groupsList'),
+    btnAddSingleAction: $('btnAddSingleAction'),
+    btnNewGroup: $('btnNewGroup'),
+    btnStopGroup: $('btnStopGroup'),
+    groupRunnerBanner: $('groupRunnerBanner'),
+    runnerTitle: $('runnerTitle'),
+    runnerStep: $('runnerStep'),
+    runnerProgressBar: $('runnerProgressBar'),
+
+    statMode: $('statMode'),
+    statDevice: $('statDevice'),
+    statTxCount: $('statTxCount'),
+    statRxCount: $('statRxCount'),
+    statLastRx: $('statLastRx'),
+    statOps: $('statOps'),
+    logConsole: $('logConsole'),
+    chkAutoScroll: $('chkAutoScroll'),
+    chkShowJoyLog: $('chkShowJoyLog'),
+    btnExportLog: $('btnExportLog'),
+    btnClearLog: $('btnClearLog'),
+    cmdSendForm: $('cmdSendForm'),
+    cmdInput: $('cmdInput'),
+    chkAppendCrlf: $('chkAppendCrlf'),
+
+    btnPlotPause: $('btnPlotPause'),
+    btnPlotDemo: $('btnPlotDemo'),
+    btnPlotCsv: $('btnPlotCsv'),
+    btnPlotPng: $('btnPlotPng'),
+    btnPlotClear: $('btnPlotClear'),
+    selPlotSource: $('selPlotSource'),
+    selPlotWindow: $('selPlotWindow'),
+    chkPlotAutoY: $('chkPlotAutoY'),
+    plotYRangeBox: $('plotYRangeBox'),
+    inpPlotYMin: $('inpPlotYMin'),
+    inpPlotYMax: $('inpPlotYMax'),
+    plotRateTag: $('plotRateTag'),
+    plotChannelsBar: $('plotChannelsBar'),
+    plotCanvasWrap: $('plotCanvasWrap'),
+    plotCanvas: $('plotCanvas'),
+    plotTooltip: $('plotTooltip'),
+
+    selProtocol: $('selProtocol'),
+    selBlePreset: $('selBlePreset'),
+    inpServiceUuid: $('inpServiceUuid'),
+    inpCharUuid: $('inpCharUuid'),
+    rngMaxMove: $('rngMaxMove'),
+    rngMaxTurn: $('rngMaxTurn'),
+    rngDeadzone: $('rngDeadzone'),
+    rngInterval: $('rngInterval'),
+    lblMaxMove: $('lblMaxMove'),
+    lblMaxTurn: $('lblMaxTurn'),
+    lblDeadzone: $('lblDeadzone'),
+    lblInterval: $('lblInterval'),
+    btnResetSettings: $('btnResetSettings'),
+    btnExportConfig: $('btnExportConfig'),
+    inpImportConfig: $('inpImportConfig'),
+    mascotGallery: $('mascotGallery'),
+
+    singleActionModal: $('singleActionModal'),
+    singleActionForm: $('singleActionForm'),
+    singleModalTitle: $('singleModalTitle'),
+    saId: $('saId'), saName: $('saName'), saCmd: $('saCmd'),
+    saIcon: $('saIcon'), saMood: $('saMood'), saQuick: $('saQuick'),
+
+    groupModal: $('groupModal'),
+    groupForm: $('groupForm'),
+    groupModalTitle: $('groupModalTitle'),
+    grpId: $('grpId'), grpName: $('grpName'), grpDesc: $('grpDesc'),
+    stepsEditorList: $('stepsEditorList'),
+    btnAddStepRow: $('btnAddStepRow'),
+
+    toastWrap: $('toastWrap'),
+  };
+
+  /* ==================== 工具函数 ==================== */
+  function loadJson(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      if (!raw) return structuredClone(fallback);
+      return Object.assign(structuredClone(fallback), JSON.parse(raw));
+    } catch {
+      return structuredClone(fallback);
+    }
+  }
+
+  function saveJson(key, val) {
+    try {
+      localStorage.setItem(key, JSON.stringify(val));
+    } catch {
+      /* ignore quota errors */
+    }
+  }
+
+  function clamp(v, min, max) {
+    return Math.max(min, Math.min(max, v));
+  }
+
+  function padHex2(n) {
+    return (n & 0xff).toString(16).toUpperCase().padStart(2, '0');
+  }
+
+  function nowTime() {
+    const d = new Date();
+    return d.toTimeString().slice(0, 8) + '.' + String(d.getMilliseconds()).padStart(3, '0');
+  }
+
+  function showToast(text) {
+    const el = document.createElement('div');
+    el.className = 'toast';
+    el.textContent = text;
+    dom.toastWrap.appendChild(el);
+    setTimeout(() => {
+      el.style.opacity = '0';
+      el.style.transition = 'opacity 0.2s ease';
+      setTimeout(() => el.remove(), 220);
+    }, 2200);
+  }
+
+  function isConnected() {
+    return state.bleConnected || state.simMode;
+  }
+
+  /* ==================== HC-04 协议编码与解码 ==================== */
+  function encodeHc04Joy(vx, vy, w) {
+    const xx = clamp(Math.round(vx) + 128, 0, 255);
+    const yy = clamp(Math.round(vy) + 128, 0, 255);
+    const ww = clamp(Math.round(w) + 128, 0, 255);
+    const cc = (0x5A + 3 * xx + 5 * yy + 7 * ww) & 0xFF;
+    return `!V${padHex2(xx)}${padHex2(yy)}${padHex2(ww)}${padHex2(cc)}#`;
+  }
+
+  function parseRxText(chunk) {
+    state.rxBuffer += chunk;
+    if (state.rxBuffer.length > 1024) {
+      state.rxBuffer = state.rxBuffer.slice(-512);
+    }
+
+    // 1. 优先按换行符拆出通用串口绘图行（如 VOFA+ FireWater: "12.3,45.6\n" 或 "vx:10,vy:20\n"）
+    let nlIdx;
+    while ((nlIdx = state.rxBuffer.indexOf('\n')) !== -1) {
+      const line = state.rxBuffer.slice(0, nlIdx).trim();
+      state.rxBuffer = state.rxBuffer.slice(nlIdx + 1);
+      if (!line) continue;
+      if (line.includes('@') && line.includes('#')) {
+        const start = line.lastIndexOf('@');
+        const end = line.indexOf('#', start);
+        if (end !== -1) handleProtocolFrame(line.slice(start, end + 1));
+      } else {
+        onGenericRx(line);
+      }
+    }
+
+    // 2. 再按 '#' 拆出无换行的 HC-04 帧
+    let idx;
+    while ((idx = state.rxBuffer.indexOf('#')) !== -1) {
+      const frame = state.rxBuffer.slice(0, idx + 1);
+      state.rxBuffer = state.rxBuffer.slice(idx + 1);
+      const start = frame.lastIndexOf('@');
+      if (start !== -1) {
+        handleProtocolFrame(frame.slice(start));
+      } else if (frame.trim()) {
+        onGenericRx(frame.trim());
+      }
+    }
+  }
+
+  function handleProtocolFrame(frame) {
+    state.rxCount++;
+    state.lastRx = frame;
+    addLog('rx', frame);
+
+    if (frame === '@X#') {
+      state.unlocked = false;
+    } else if (frame === '@S#' || frame === '@V#') {
+      state.unlocked = true;
+    } else if (frame.startsWith('@T') && frame.length === 24 && frame.endsWith('#')) {
+      const st = frame[2];
+      const hex = frame.slice(3, 23);
+      if (/^[0-9A-Fa-f]{20}$/.test(hex)) {
+        const bytes = [];
+        for (let i = 0; i < 20; i += 2) bytes.push(parseInt(hex.slice(i, i + 2), 16));
+        let sum = st.charCodeAt(0);
+        for (let i = 0; i < 9; i++) sum = (sum + bytes[i]) & 0xFF;
+        if (sum === bytes[9]) {
+          const s16 = (hi, lo) => {
+            const v = (hi << 8) | lo;
+            return v >= 0x8000 ? v - 0x10000 : v;
+          };
+          state.ops.x = s16(bytes[0], bytes[1]);
+          state.ops.y = s16(bytes[2], bytes[3]);
+          state.ops.heading = s16(bytes[4], bytes[5]) / 10;
+          const rVx = bytes[6] - 128;
+          const rVy = bytes[7] - 128;
+          const rW  = bytes[8] - 128;
+          state.unlocked = (st === 'S' || st === 'V' || 'FBLRQE'.includes(st));
+          if (state.plotter.source === 'auto' || state.plotter.source === 'rx') {
+            pushPlotSample({
+              VX: rVx,
+              VY: rVy,
+              W: rW,
+              Heading: state.ops.heading,
+            });
+          }
+        }
+      }
+    }
+    updateStatusUI();
+  }
+
+  function onGenericRx(text) {
+    state.rxCount++;
+    state.lastRx = text;
+    addLog('rx', text);
+    if (state.plotter.source === 'auto' || state.plotter.source === 'rx') {
+      const parsed = parsePlotLine(text);
+      if (parsed) pushPlotSample(parsed);
+    }
+    updateStatusUI();
+  }
+
+  /* ==================== 日志系统 ==================== */
+  function addLog(dir, msg, isJoyFrame = false) {
+    if (isJoyFrame && !dom.chkShowJoyLog.checked) return;
+    const entry = { time: nowTime(), dir, msg };
+    state.logs.push(entry);
+    if (state.logs.length > 400) state.logs.shift();
+
+    const line = document.createElement('div');
+    line.className = 'log-line';
+    line.innerHTML = `<span class="log-time">${entry.time}</span><span class="log-dir ${dir}">${dir.toUpperCase()}</span><span class="log-msg"></span>`;
+    line.querySelector('.log-msg').textContent = msg;
+    dom.logConsole.appendChild(line);
+
+    if (dom.logConsole.childElementCount > 400) {
+      dom.logConsole.firstElementChild.remove();
+    }
+    if (dom.chkAutoScroll.checked) {
+      dom.logConsole.scrollTop = dom.logConsole.scrollHeight;
+    }
+  }
+
+  /* ==================== 蓝牙发送与模拟回传 ==================== */
+  async function sendCommand(rawStr, { isJoy = false, silent = false } = {}) {
+    if (!isConnected()) {
+      if (!silent) showToast('请先连接蓝牙，或开启右上角「模拟模式」~');
+      return false;
+    }
+
+    state.txCount++;
+    addLog('tx', rawStr, isJoy);
+
+    if (state.simMode) {
+      handleSimResponse(rawStr, isJoy);
+      updateStatusUI();
+      return true;
+    }
+
+    if (state.bleWriteChar) {
+      try {
+        const data = encoder.encode(rawStr);
+        if (state.bleWriteChar.properties.writeWithoutResponse) {
+          await state.bleWriteChar.writeValueWithoutResponse(data);
+        } else {
+          await state.bleWriteChar.writeValue(data);
+        }
+        updateStatusUI();
+        return true;
+      } catch (err) {
+        addLog('err', `蓝牙发送失败: ${err.message}`);
+        showToast('蓝牙发送失败，请检查连接');
+        return false;
+      }
+    }
+    return false;
+  }
+
+  function handleSimResponse(cmd, isJoy) {
+    if (cmd === '!AA#') {
+      state.unlocked = true;
+      setTimeout(() => handleProtocolFrame('@S#'), 40);
+    } else if (cmd === '!XX#') {
+      state.unlocked = false;
+      state.vx = state.vy = state.w = 0;
+      setTimeout(() => handleProtocolFrame('@X#'), 40);
+    } else if (cmd === '!SS#') {
+      state.vx = state.vy = state.w = 0;
+      if (!isJoy) setTimeout(() => handleProtocolFrame('@S#'), 40);
+    } else if (cmd.startsWith('!V') || cmd.startsWith('JOY:')) {
+      // 模拟底盘位置积分
+      state.ops.x = Math.round(state.ops.x + state.vx * 0.45);
+      state.ops.y = Math.round(state.ops.y + state.vy * 0.45);
+      state.ops.heading = Number(((state.ops.heading + state.w * 0.15 + 360) % 360).toFixed(1));
+      state.rxCount++;
+      state.lastRx = '@V#';
+      if (state.plotter.source === 'auto' || state.plotter.source === 'rx') {
+        pushPlotSample({ VX: state.vx, VY: state.vy, W: state.w });
+      }
+    } else {
+      setTimeout(() => onGenericRx(`@OK:${cmd.replace(/[!#]/g, '')}#`), 60);
+    }
+  }
+
+  /* ==================== Web Bluetooth 连接 ==================== */
+  async function toggleBleConnection() {
+    if (state.bleConnected && state.bleDevice) {
+      try {
+        if (state.unlocked) await sendCommand('!XX#', { silent: true });
+        state.bleDevice.gatt.disconnect();
+      } catch { /* ignore */ }
+      onBleDisconnected();
+      return;
+    }
+
+    if (!navigator.bluetooth) {
+      addLog('err', '当前浏览器不支持 Web Bluetooth，请用 Chrome/Edge（localhost 或 HTTPS）或使用模拟模式。');
+      showToast('浏览器不支持蓝牙，已为你提示模拟模式 🐾');
+      return;
+    }
+
+    if (state.simMode) {
+      setSimMode(false);
+    }
+
+    const svcUuid = normalizeUuid(state.settings.serviceUuid);
+    const charUuid = normalizeUuid(state.settings.charUuid);
+
+    try {
+      addLog('sys', `正在扫描 BLE 设备 (Service: ${svcUuid})...`);
+      const device = await navigator.bluetooth.requestDevice({
+        acceptAllDevices: true,
+        optionalServices: [svcUuid, BLE_PRESETS.hc04.service, BLE_PRESETS.nus.service],
+      });
+
+      device.addEventListener('gattserverdisconnected', onBleDisconnected);
+      addLog('sys', `已选择设备: ${device.name || '未命名设备'}，正在连接 GATT...`);
+      const server = await device.gatt.connect();
+
+      let service;
+      try {
+        service = await server.getPrimaryService(svcUuid);
+      } catch {
+        const services = await server.getPrimaryServices();
+        service = services[0];
+      }
+      if (!service) throw new Error('未找到可用 GATT Service');
+
+      let writeChar = null;
+      let notifyChar = null;
+      try {
+        const c = await service.getCharacteristic(charUuid);
+        writeChar = c;
+        notifyChar = c;
+      } catch {
+        const chars = await service.getCharacteristics();
+        writeChar = chars.find(c => c.properties.write || c.properties.writeWithoutResponse) || chars[0];
+        notifyChar = chars.find(c => c.properties.notify || c.properties.indicate) || writeChar;
+      }
+
+      if (notifyChar && (notifyChar.properties.notify || notifyChar.properties.indicate)) {
+        await notifyChar.startNotifications();
+        notifyChar.addEventListener('characteristicvaluechanged', (ev) => {
+          const text = decoder.decode(ev.target.value);
+          parseRxText(text);
+        });
+      }
+
+      state.bleDevice = device;
+      state.bleWriteChar = writeChar;
+      state.bleNotifyChar = notifyChar;
+      state.bleConnected = true;
+      state.unlocked = false;
+
+      addLog('sys', `蓝牙连接成功！设备: ${device.name || 'BLE 设备'}`);
+      triggerTempMood('wave', '哈喽主人！蓝牙连上啦，点「解锁出发」吧~', 2800);
+      showToast(`已连接 ${device.name || 'BLE 设备'} 🎉`);
+      updateStatusUI();
+    } catch (err) {
+      if (err.name !== 'NotFoundError') {
+        addLog('err', `蓝牙连接失败: ${err.message}`);
+        showToast('蓝牙连接失败，请查看通信日志');
+      } else {
+        addLog('sys', '已取消选择蓝牙设备');
+      }
+    }
+  }
+
+  function normalizeUuid(u) {
+    const s = (u || '').trim().toLowerCase();
+    if (/^0x[0-9a-f]{4}$/.test(s)) return parseInt(s, 16);
+    if (/^[0-9a-f]{4}$/.test(s)) return parseInt(s, 16);
+    return s;
+  }
+
+  function onBleDisconnected() {
+    state.bleConnected = false;
+    state.bleWriteChar = null;
+    state.bleNotifyChar = null;
+    state.unlocked = false;
+    stopActionGroup();
+    addLog('sys', '蓝牙连接已断开');
+    showToast('蓝牙已断开连接');
+    updateStatusUI();
+  }
+
+  function setSimMode(enable) {
+    if (enable && state.bleConnected) {
+      toggleBleConnection();
+    }
+    state.simMode = enable;
+    state.unlocked = false;
+    if (enable) {
+      addLog('sys', '已开启奶龙模拟模式（本地仿真 BLE 通信）');
+      triggerTempMood('wave', '模拟模式启动！点「解锁出发」就能愉快玩耍啦~', 2600);
+      showToast('已开启模拟模式 🐾');
+    } else {
+      stopActionGroup();
+      addLog('sys', '已关闭模拟模式');
+    }
+    updateStatusUI();
+  }
+
+  /* ==================== 奶龙动态看板娘 ==================== */
+  function triggerTempMood(moodKey, customLine, duration = 1800) {
+    clearTimeout(state.tempMoodTimer);
+    state.tempMood = { moodKey, customLine };
+    dom.mascotFrame.classList.remove('is-pop');
+    void dom.mascotFrame.offsetWidth;
+    dom.mascotFrame.classList.add('is-pop');
+    setTimeout(() => dom.mascotFrame.classList.remove('is-pop'), 460);
+    updateMascotUI();
+    state.tempMoodTimer = setTimeout(() => {
+      state.tempMood = null;
+      updateMascotUI();
+    }, duration);
+  }
+
+  function getJoyMotionLine(lx, ly, rx) {
+    const spinMag = Math.abs(rx);
+    const moveMag = Math.hypot(lx, ly);
+    if (spinMag > 0.18 && spinMag >= moveMag * 0.7) {
+      return rx < 0 ? '呼呼呼~ 奶龙向左陀螺转圈圈！🌀' : '呼呼呼~ 奶龙向右陀螺转圈圈！🌀';
+    }
+    if (moveMag > 0.15) {
+      if (ly > 0.45 && Math.abs(lx) < 0.45) return '冲呀冲呀！全速向前起飞咯~ 🚀';
+      if (ly < -0.45 && Math.abs(lx) < 0.45) return '滴滴滴~ 倒车请注意，奶龙倒退中！🐾';
+      if (lx < -0.35) return '咻~ 向左丝滑漂移中！💨';
+      if (lx > 0.35) return '咻~ 向右丝滑漂移中！💨';
+      return '冲呀冲呀！嗖嗖嗖~ 奶龙全速前进！';
+    }
+    return null;
+  }
+
+  function updateMascotJoyAnimation(lx, ly, rx) {
+    const frame = dom.mascotFrame;
+    if (!frame) return;
+
+    const moveMag = Math.hypot(lx, ly);
+    const spinMag = Math.abs(rx);
+    const isMoving = moveMag > 0.08;
+    const isSpinning = spinMag > 0.12;
+
+    // 即使未解锁，轻推摇杆也让奶龙微微歪头/挪动，解锁后展示完整奔跑与旋风特效
+    const boost = state.unlocked ? 1 : 0.45;
+    const tx = (lx * 18 * boost).toFixed(1);
+    const ty = (-ly * 14 * boost).toFixed(1);
+    const tilt = ((lx * 16 + rx * 12) * boost).toFixed(1);
+    const scale = (1 + ly * 0.13 * boost + moveMag * 0.04 * boost).toFixed(3);
+
+    frame.style.setProperty('--tx', `${tx}px`);
+    frame.style.setProperty('--ty', `${ty}px`);
+    frame.style.setProperty('--tilt', `${tilt}deg`);
+    frame.style.setProperty('--scale', scale);
+
+    if (Math.abs(lx) > 0.18) {
+      frame.style.setProperty('--flip', lx < 0 ? '-1' : '1');
+    } else if (!isMoving) {
+      frame.style.setProperty('--flip', '1');
+    }
+
+    const runDur = clamp(0.56 - moveMag * 0.28 * state.speedScale, 0.22, 0.56).toFixed(2);
+    const spinDur = clamp(1.05 - spinMag * 0.65 * state.speedScale, 0.32, 1.05).toFixed(2);
+    frame.style.setProperty('--run-dur', `${runDur}s`);
+    frame.style.setProperty('--spin-dur', `${spinDur}s`);
+
+    frame.classList.toggle('is-moving', isMoving && state.unlocked);
+    frame.classList.toggle('is-spinning', isSpinning && state.unlocked);
+    frame.classList.toggle('spin-ccw', rx < 0);
+
+    state.lastJoyNorm = { lx, ly, rx };
+  }
+
+  function getAutoMoodKey() {
+    if (state.runningGroupId) return 'peace';
+    if (!isConnected()) return 'pout';
+    if (!state.unlocked) return 'sit';
+    if (Math.abs(state.vx) > 1 || Math.abs(state.vy) > 1 || Math.abs(state.w) > 1) return 'run';
+    return 'ready';
+  }
+
+  function updateMascotUI() {
+    let moodKey;
+    let line;
+    const joyNorm = state.lastJoyNorm || { lx: 0, ly: 0, rx: 0 };
+    const joyLine = state.unlocked ? getJoyMotionLine(joyNorm.lx, joyNorm.ly, joyNorm.rx) : null;
+
+    if (state.settings.mascotMode !== 'auto' && MASCOTS[state.settings.mascotMode]) {
+      moodKey = state.settings.mascotMode;
+      line = state.tempMood ? state.tempMood.customLine : (joyLine || MASCOTS[getAutoMoodKey()].line);
+    } else if (state.tempMood) {
+      moodKey = state.tempMood.moodKey;
+      line = state.tempMood.customLine || MASCOTS[moodKey].line;
+    } else {
+      moodKey = getAutoMoodKey();
+      line = joyLine || MASCOTS[moodKey].line;
+    }
+
+    const info = MASCOTS[moodKey] || MASCOTS.ready;
+    if (dom.mascotImg.getAttribute('src') !== info.img) {
+      dom.mascotImg.setAttribute('src', info.img);
+      dom.brandAvatar.setAttribute('src', info.img);
+    }
+    dom.speechBubble.textContent = line;
+  }
+
+  /* ==================== 顶部与状态 UI 更新 ==================== */
+  function updateStatusUI() {
+    dom.btnSimToggle.classList.toggle('active', state.simMode);
+    dom.btnBleConnect.classList.toggle('connected', state.bleConnected);
+    dom.bleBtnText.textContent = state.bleConnected ? '断开蓝牙' : '连接蓝牙';
+
+    if (state.bleConnected) {
+      const name = state.bleDevice?.name || 'HC-04 BLE';
+      dom.connSubText.textContent = `已连接 ${name} · ${state.unlocked ? '已解锁' : '已锁定'}`;
+      dom.statMode.textContent = '真实 BLE 蓝牙';
+      dom.statDevice.textContent = name;
+    } else if (state.simMode) {
+      dom.connSubText.textContent = `模拟调试中 · ${state.unlocked ? '已解锁' : '已锁定'}`;
+      dom.statMode.textContent = '奶龙模拟模式';
+      dom.statDevice.textContent = 'Virtual-Nailong-Bot';
+    } else {
+      dom.connSubText.textContent = '未连接 · 点击右侧连接蓝牙或开启模拟';
+      dom.statMode.textContent = '未连接';
+      dom.statDevice.textContent = '--';
+    }
+
+    dom.robotStateTag.classList.remove('unlocked', 'locked');
+    if (!isConnected()) {
+      dom.robotStateTag.textContent = '待连接';
+    } else if (state.unlocked) {
+      dom.robotStateTag.textContent = '已解锁 · 可驾驶';
+      dom.robotStateTag.classList.add('unlocked');
+    } else {
+      dom.robotStateTag.textContent = '已锁定 · 待机';
+      dom.robotStateTag.classList.add('locked');
+    }
+
+    dom.unlockBtnText.textContent = state.unlocked ? '锁定待机' : '解锁出发';
+    dom.protoTag.textContent = state.settings.protocol === 'hc04' ? 'HC-04 协议' : '通用文本协议';
+
+    dom.statTxCount.textContent = state.txCount;
+    dom.statRxCount.textContent = state.rxCount;
+    dom.statLastRx.textContent = state.lastRx;
+    dom.statOps.textContent = `X:${state.ops.x} Y:${state.ops.y} H:${state.ops.heading.toFixed(1)}°`;
+
+    updateMascotUI();
+  }
+
+  /* ==================== 双摇杆核心控制 ==================== */
+  function setupJoystick(baseEl, knobEl, joyState, isRight) {
+    const updateFromClient = (clientX, clientY) => {
+      const rect = baseEl.getBoundingClientRect();
+      const knobW = knobEl.getBoundingClientRect().width || 72;
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const maxR = Math.max(24, rect.width / 2 - knobW / 2 - 4);
+
+      let dx = clientX - cx;
+      let dy = clientY - cy;
+      if (isRight && state.settings.rightHorizontalOnly) {
+        dy = 0;
+      }
+
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxR && dist > 0) {
+        dx = (dx / dist) * maxR;
+        dy = (dy / dist) * maxR;
+      }
+
+      knobEl.style.transform = `translate(${dx}px, ${dy}px)`;
+
+      let nx = dx / maxR;
+      let ny = -dy / maxR; // 向上为正
+      const dz = state.settings.deadzone / 100;
+      if (Math.hypot(nx, ny) < dz) {
+        nx = 0;
+        ny = 0;
+      }
+      joyState.x = clamp(nx, -1, 1);
+      joyState.y = clamp(ny, -1, 1);
+      recalcVelocity();
+    };
+
+    const resetJoy = () => {
+      joyState.active = false;
+      joyState.pointerId = null;
+      joyState.x = 0;
+      joyState.y = 0;
+      baseEl.classList.remove('active');
+      knobEl.style.transform = 'translate(0px, 0px)';
+      recalcVelocity();
+    };
+
+    baseEl.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      if (joyState.pointerId !== null) return;
+      joyState.active = true;
+      joyState.pointerId = e.pointerId;
+      baseEl.classList.add('active');
+      baseEl.setPointerCapture(e.pointerId);
+      updateFromClient(e.clientX, e.clientY);
+    });
+
+    baseEl.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== joyState.pointerId) return;
+      e.preventDefault();
+      updateFromClient(e.clientX, e.clientY);
+    });
+
+    const onUp = (e) => {
+      if (e.pointerId !== joyState.pointerId) return;
+      resetJoy();
+    };
+    baseEl.addEventListener('pointerup', onUp);
+    baseEl.addEventListener('pointercancel', onUp);
+
+    return resetJoy;
+  }
+
+  const resetLeftJoy = setupJoystick(dom.leftJoyBase, dom.leftJoyKnob, state.leftJoy, false);
+  const resetRightJoy = setupJoystick(dom.rightJoyBase, dom.rightJoyKnob, state.rightJoy, true);
+
+  function recalcVelocity() {
+    let lx = state.leftJoy.x;
+    let ly = state.leftJoy.y;
+    let rx = state.rightJoy.x;
+
+    // 键盘辅助 (WASD + QE)
+    if (!state.leftJoy.active) {
+      if (state.keys.has('KeyW')) ly += 1;
+      if (state.keys.has('KeyS')) ly -= 1;
+      if (state.keys.has('KeyD')) lx += 1;
+      if (state.keys.has('KeyA')) lx -= 1;
+      const len = Math.hypot(lx, ly);
+      if (len > 1) { lx /= len; ly /= len; }
+    }
+    if (!state.rightJoy.active) {
+      if (state.keys.has('KeyQ')) rx -= 1;
+      if (state.keys.has('KeyE')) rx += 1;
+    }
+
+    const maxM = state.settings.maxMove * state.speedScale;
+    const maxT = state.settings.maxTurn * state.speedScale;
+
+    // HC-04 约定：左推为逆时针(+)或右推顺时针(-)，此处 vx=左右/前后 直观映射
+    state.vx = Math.round(ly * maxM);
+    state.vy = Math.round(-lx * maxM);
+    state.w  = Math.round(-rx * maxT);
+
+    // 更新显示条
+    dom.leftReadout.textContent = `VX: ${state.vx} · VY: ${state.vy}`;
+    dom.rightReadout.textContent = state.settings.rightHorizontalOnly
+      ? `W: ${state.w}`
+      : `W: ${state.w} · AUX: ${Math.round(state.rightJoy.y * 100)}`;
+
+    setCenterBar(dom.barVx, dom.valVx, state.vx, state.settings.maxMove);
+    setCenterBar(dom.barVy, dom.valVy, state.vy, state.settings.maxMove);
+    setCenterBar(dom.barW,  dom.valW,  state.w,  state.settings.maxTurn);
+
+    updateMascotJoyAnimation(lx, ly, rx);
+    updateMascotUI();
+  }
+
+  function setCenterBar(barEl, valEl, val, maxVal) {
+    valEl.textContent = val;
+    const pct = clamp(Math.abs(val) / Math.max(1, maxVal), 0, 1) * 50;
+    barEl.style.width = `${pct}%`;
+    barEl.style.left = val >= 0 ? '50%' : `${50 - pct}%`;
+  }
+
+  function startJoyLoop() {
+    clearInterval(state.sendTimer);
+    state.sendTimer = setInterval(() => {
+      if (!isConnected() || !state.unlocked || state.runningGroupId) return;
+      const moving = state.vx !== 0 || state.vy !== 0 || state.w !== 0;
+      if (moving) {
+        state.wasMoving = true;
+        const frame = state.settings.protocol === 'hc04'
+          ? encodeHc04Joy(state.vx, state.vy, state.w)
+          : `JOY:${state.vx},${state.vy},${state.w}\n`;
+        sendCommand(frame, { isJoy: true, silent: true });
+        if (state.plotter.source === 'joy') {
+          pushPlotSample({ VX: state.vx, VY: state.vy, W: state.w });
+        }
+      } else if (state.wasMoving) {
+        state.wasMoving = false;
+        const stopFrame = state.settings.protocol === 'hc04' ? '!SS#' : 'JOY:0,0,0\n';
+        sendCommand(stopFrame, { isJoy: false, silent: true });
+        if (state.plotter.source === 'joy') {
+          pushPlotSample({ VX: 0, VY: 0, W: 0 });
+        }
+      }
+    }, state.settings.intervalMs);
+  }
+
+  /* ==================== 动作指令库 & 动作指令组 ==================== */
+  function renderQuickActions() {
+    dom.quickActionBtns.innerHTML = '';
+    const quicks = state.singleActions.filter(a => a.quick).slice(0, 4);
+    if (quicks.length === 0) {
+      dom.quickActionBtns.innerHTML = '<div class="hint-text">可在「动作组」页勾选快捷动作</div>';
+      return;
+    }
+    quicks.forEach(act => {
+      const btn = document.createElement('button');
+      btn.className = 'quick-act-btn';
+      btn.innerHTML = `<span>${act.icon}</span><span>${escapeHtml(act.name)}</span>`;
+      btn.addEventListener('click', () => triggerSingleAction(act));
+      dom.quickActionBtns.appendChild(btn);
+    });
+  }
+
+  function renderSingleActions() {
+    dom.singleActionsGrid.innerHTML = '';
+    state.singleActions.forEach(act => {
+      const tile = document.createElement('div');
+      tile.className = 'action-tile';
+      tile.innerHTML = `
+        <div class="action-tile-top">
+          <span class="action-emoji">${act.icon || '✨'}</span>
+          <div class="tile-mini-ops">
+            <button class="icon-btn" title="编辑" data-edit="${act.id}">✏️</button>
+            <button class="icon-btn" title="删除" data-del="${act.id}">🗑️</button>
+          </div>
+        </div>
+        <div class="action-name">${escapeHtml(act.name)}</div>
+        <div class="action-cmd" title="${escapeHtml(act.cmd)}">${escapeHtml(act.cmd)}</div>
+        <button class="btn-3d btn-yellow btn-sm" data-run="${act.id}">立即执行</button>
+      `;
+      tile.querySelector(`[data-run="${act.id}"]`).addEventListener('click', () => triggerSingleAction(act));
+      tile.querySelector(`[data-edit="${act.id}"]`).addEventListener('click', () => openSingleActionModal(act));
+      tile.querySelector(`[data-del="${act.id}"]`).addEventListener('click', () => {
+        state.singleActions = state.singleActions.filter(x => x.id !== act.id);
+        saveJson(STORAGE_KEYS.actions, state.singleActions);
+        renderSingleActions();
+        renderQuickActions();
+        showToast('已删除单步动作');
+      });
+      dom.singleActionsGrid.appendChild(tile);
+    });
+  }
+
+  async function triggerSingleAction(act) {
+    const ok = await sendCommand(act.cmd);
+    if (ok) {
+      triggerTempMood(act.mood || 'wink', `执行「${act.name}」成功！`, 1800);
+      showToast(`${act.icon} 已发送：${act.name}`);
+    }
+  }
+
+  function renderGroups() {
+    dom.groupsList.innerHTML = '';
+    state.groups.forEach(grp => {
+      const isRunning = state.runningGroupId === grp.id;
+      const card = document.createElement('div');
+      card.className = `group-card ${isRunning ? 'running' : ''}`;
+
+      const pillsHtml = grp.steps.map((s, idx) => {
+        const activeCls = (isRunning && state.runningStepIdx === idx) ? 'active-step' : '';
+        return `<span class="step-pill ${activeCls}">${idx + 1}. ${escapeHtml(s.label || s.cmd)} <span class="step-delay">${s.delay}ms</span></span>`;
+      }).join('');
+
+      card.innerHTML = `
+        <div class="group-card-head">
+          <div>
+            <div class="group-name">${escapeHtml(grp.name)}</div>
+            <div class="group-desc">${escapeHtml(grp.desc || `共 ${grp.steps.length} 个步骤`)}</div>
+          </div>
+          <div class="tile-mini-ops">
+            <button class="icon-btn" title="编辑动作组" data-edit="${grp.id}">✏️</button>
+            <button class="icon-btn" title="删除动作组" data-del="${grp.id}">🗑️</button>
+          </div>
+        </div>
+        <div class="group-steps-pills">${pillsHtml}</div>
+        <div class="group-card-foot">
+          <span class="hint-text">总步骤：${grp.steps.length} 步</span>
+          <button class="btn-3d ${isRunning ? 'btn-berry' : 'btn-mint'} btn-sm" data-play="${grp.id}">
+            ${isRunning ? '⏹ 停止' : '▶ 一键执行'}
+          </button>
+        </div>
+      `;
+
+      card.querySelector(`[data-play="${grp.id}"]`).addEventListener('click', () => {
+        if (state.runningGroupId === grp.id) {
+          stopActionGroup();
+        } else {
+          runActionGroup(grp);
+        }
+      });
+      card.querySelector(`[data-edit="${grp.id}"]`).addEventListener('click', () => openGroupModal(grp));
+      card.querySelector(`[data-del="${grp.id}"]`).addEventListener('click', () => {
+        if (state.runningGroupId === grp.id) stopActionGroup();
+        state.groups = state.groups.filter(x => x.id !== grp.id);
+        saveJson(STORAGE_KEYS.groups, state.groups);
+        renderGroups();
+        showToast('已删除动作组');
+      });
+      dom.groupsList.appendChild(card);
+    });
+  }
+
+  async function runActionGroup(grp) {
+    if (!isConnected()) {
+      showToast('请先连接蓝牙或开启「模拟模式」再执行动作组~');
+      return;
+    }
+    if (!grp.steps.length) {
+      showToast('这个动作组还没有步骤哦');
+      return;
+    }
+    stopActionGroup();
+
+    const ctrl = new AbortController();
+    state.groupAbortController = ctrl;
+    state.runningGroupId = grp.id;
+    state.runningStepIdx = 0;
+
+    dom.btnStopGroup.disabled = false;
+    dom.groupRunnerBanner.classList.remove('hidden');
+    dom.runnerTitle.textContent = `正在执行：${grp.name}`;
+    addLog('sys', `开始执行动作组 [${grp.name}] (${grp.steps.length} 步)`);
+    updateMascotUI();
+
+    try {
+      for (let i = 0; i < grp.steps.length; i++) {
+        if (ctrl.signal.aborted) break;
+        const step = grp.steps[i];
+        state.runningStepIdx = i;
+        dom.runnerStep.textContent = `步骤 ${i + 1}/${grp.steps.length}：${step.label || step.cmd} (${step.cmd})`;
+        dom.runnerProgressBar.style.width = `${Math.round(((i + 1) / grp.steps.length) * 100)}%`;
+        renderGroups();
+
+        await sendCommand(step.cmd);
+        await sleepAbortable(Math.max(50, Number(step.delay) || 300), ctrl.signal);
+      }
+
+      if (!ctrl.signal.aborted) {
+        addLog('sys', `动作组 [${grp.name}] 执行完成！`);
+        triggerTempMood('peace', `「${grp.name}」完美收官！比个大耶 ✌️`, 2500);
+        showToast(`🎉 动作组「${grp.name}」执行完成`);
+      }
+    } catch (e) {
+      if (e.name === 'AbortError') {
+        addLog('sys', `动作组 [${grp.name}] 已手动中止`);
+      }
+    } finally {
+      state.runningGroupId = null;
+      state.runningStepIdx = -1;
+      state.groupAbortController = null;
+      dom.btnStopGroup.disabled = true;
+      dom.groupRunnerBanner.classList.add('hidden');
+      dom.runnerProgressBar.style.width = '0%';
+      renderGroups();
+      updateMascotUI();
+    }
+  }
+
+  function stopActionGroup() {
+    if (state.groupAbortController) {
+      state.groupAbortController.abort();
+    }
+  }
+
+  function sleepAbortable(ms, signal) {
+    return new Promise((resolve, reject) => {
+      const t = setTimeout(resolve, ms);
+      signal.addEventListener('abort', () => {
+        clearTimeout(t);
+        reject(new DOMException('Aborted', 'AbortError'));
+      }, { once: true });
+    });
+  }
+
+  /* ==================== 弹窗编辑逻辑 ==================== */
+  function openSingleActionModal(act = null) {
+    dom.singleModalTitle.textContent = act ? '编辑单步动作' : '新增单步动作';
+    dom.saId.value = act ? act.id : '';
+    dom.saName.value = act ? act.name : '';
+    dom.saCmd.value = act ? act.cmd : '!ACT:NEW#';
+    dom.saIcon.value = act ? act.icon : '✨';
+    dom.saMood.value = act ? (act.mood || 'wink') : 'wink';
+    dom.saQuick.checked = act ? !!act.quick : false;
+    dom.singleActionModal.classList.remove('hidden');
+  }
+
+  function openGroupModal(grp = null) {
+    dom.groupModalTitle.textContent = grp ? '编辑动作指令组' : '新建动作指令组';
+    dom.grpId.value = grp ? grp.id : '';
+    dom.grpName.value = grp ? grp.name : '';
+    dom.grpDesc.value = grp ? (grp.desc || '') : '';
+    dom.stepsEditorList.innerHTML = '';
+
+    const steps = grp && grp.steps.length ? grp.steps : [
+      { label: '挥手打招呼', cmd: '!ACT:WAVE#', delay: 600 },
+      { label: '比耶庆祝', cmd: '!ACT:CHEER#', delay: 500 },
+    ];
+    steps.forEach(addStepEditorRow);
+    dom.groupModal.classList.remove('hidden');
+  }
+
+  function addStepEditorRow(step = { label: '', cmd: '', delay: 500 }) {
+    const row = document.createElement('div');
+    row.className = 'step-edit-row';
+    row.innerHTML = `
+      <input class="cute-input st-label" placeholder="步骤名" value="${escapeHtml(step.label || '')}" required />
+      <input class="cute-input st-cmd" placeholder="蓝牙指令" value="${escapeHtml(step.cmd || '')}" required />
+      <input class="cute-input st-delay" type="number" min="50" max="10000" step="50" value="${Number(step.delay) || 500}" title="延时(ms)" required />
+      <button type="button" class="icon-btn st-del" title="删除此步">✕</button>
+    `;
+    row.querySelector('.st-del').addEventListener('click', () => row.remove());
+    dom.stepsEditorList.appendChild(row);
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  /* ==================== 设置页与奶龙图鉴 ==================== */
+  function renderSettingsUI() {
+    const s = state.settings;
+    dom.selProtocol.value = s.protocol;
+    dom.selBlePreset.value = s.blePreset;
+    dom.inpServiceUuid.value = s.serviceUuid;
+    dom.inpCharUuid.value = s.charUuid;
+    dom.rngMaxMove.value = s.maxMove;
+    dom.rngMaxTurn.value = s.maxTurn;
+    dom.rngDeadzone.value = s.deadzone;
+    dom.rngInterval.value = s.intervalMs;
+    dom.chkRightHorizontalOnly.checked = s.rightHorizontalOnly;
+
+    dom.lblMaxMove.textContent = s.maxMove;
+    dom.lblMaxTurn.textContent = s.maxTurn;
+    dom.lblDeadzone.textContent = `${s.deadzone}%`;
+    dom.lblInterval.textContent = `${s.intervalMs} ms`;
+    renderMascotGallery();
+  }
+
+  function renderMascotGallery() {
+    dom.mascotGallery.innerHTML = '';
+    const autoBtn = document.createElement('button');
+    autoBtn.type = 'button';
+    autoBtn.className = `mascot-opt ${state.settings.mascotMode === 'auto' ? 'active' : ''}`;
+    autoBtn.innerHTML = `<div class="mascot-auto-icon">✨</div><span>随状态自动切换</span>`;
+    autoBtn.addEventListener('click', () => {
+      state.settings.mascotMode = 'auto';
+      saveJson(STORAGE_KEYS.settings, state.settings);
+      renderMascotGallery();
+      updateMascotUI();
+      showToast('已恢复奶龙自动表情切换');
+    });
+    dom.mascotGallery.appendChild(autoBtn);
+
+    Object.entries(MASCOTS).forEach(([key, info]) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `mascot-opt ${state.settings.mascotMode === key ? 'active' : ''}`;
+      btn.innerHTML = `<img src="${info.img}" alt="${info.name}" /><span>${info.name}</span>`;
+      btn.addEventListener('click', () => {
+        state.settings.mascotMode = key;
+        saveJson(STORAGE_KEYS.settings, state.settings);
+        renderMascotGallery();
+        updateMascotUI();
+        showToast(`已固定奶龙：${info.name}`);
+      });
+      dom.mascotGallery.appendChild(btn);
+    });
+  }
+
+  /* ==================== 页面切换与事件绑定 ==================== */
+  function switchPage(pageId) {
+    state.currentPage = pageId;
+    document.querySelectorAll('.nav-pill').forEach(btn => {
+      const active = btn.dataset.page === pageId;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-selected', String(active));
+    });
+    document.querySelectorAll('.page').forEach(sec => {
+      sec.classList.toggle('active', sec.id === `page-${pageId}`);
+    });
+    // 离开驾驶页时归零摇杆保护
+    if (pageId !== 'drive') {
+      resetLeftJoy();
+      resetRightJoy();
+    }
+    if (pageId === 'plotter') {
+      requestAnimationFrame(() => drawPlotter());
+    }
+  }
+
+  function bindEvents() {
+    document.querySelectorAll('.nav-pill').forEach(btn => {
+      btn.addEventListener('click', () => switchPage(btn.dataset.page));
+    });
+
+    dom.btnBleConnect.addEventListener('click', toggleBleConnection);
+    dom.btnSimToggle.addEventListener('click', () => setSimMode(!state.simMode));
+
+    if (dom.btnFullscreen) {
+      dom.btnFullscreen.addEventListener('click', async () => {
+        try {
+          if (!document.fullscreenElement) {
+            await document.documentElement.requestFullscreen();
+            if (screen.orientation && screen.orientation.lock) {
+              screen.orientation.lock('landscape').catch(() => {});
+            }
+            dom.btnFullscreen.textContent = '🗗 退出';
+          } else {
+            await document.exitFullscreen();
+            dom.btnFullscreen.textContent = '⛶ 全屏';
+          }
+        } catch {
+          showToast('当前浏览器不支持自动全屏，请直接旋转手机横屏~');
+        }
+      });
+      document.addEventListener('fullscreenchange', () => {
+        dom.btnFullscreen.textContent = document.fullscreenElement ? '🗗 退出' : '⛶ 全屏';
+      });
+    }
+
+    dom.mascotCard.addEventListener('click', () => {
+      const line = POKE_LINES[Math.floor(Math.random() * POKE_LINES.length)];
+      const keys = Object.keys(MASCOTS);
+      const randMood = keys[Math.floor(Math.random() * keys.length)];
+      triggerTempMood(randMood, line, 2000);
+    });
+
+    dom.btnUnlock.addEventListener('click', async () => {
+      if (!isConnected()) {
+        showToast('请先连接蓝牙，或开启右上角「模拟模式」~');
+        return;
+      }
+      if (state.unlocked) {
+        stopActionGroup();
+        resetLeftJoy();
+        resetRightJoy();
+        await sendCommand('!XX#');
+        state.unlocked = false;
+        triggerTempMood('sit', '已锁定待机，乖乖坐好等你~', 1800);
+      } else {
+        await sendCommand('!AA#');
+        state.unlocked = true;
+        triggerTempMood('ready', '解锁成功！双摇杆随时可以出发！', 1800);
+      }
+      updateStatusUI();
+    });
+
+    dom.btnEstop.addEventListener('click', async () => {
+      stopActionGroup();
+      resetLeftJoy();
+      resetRightJoy();
+      state.vx = state.vy = state.w = 0;
+      state.unlocked = false;
+      if (isConnected()) {
+        await sendCommand('!XX#', { silent: true });
+      }
+      triggerTempMood('sit', '紧急停车并锁定！安全第一！', 2200);
+      showToast('🛑 已发送急停锁定指令 (!XX#)');
+      updateStatusUI();
+    });
+
+    dom.speedSegs.querySelectorAll('.seg-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        dom.speedSegs.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.speedScale = Number(btn.dataset.scale);
+        recalcVelocity();
+        showToast(`速度档位：${btn.textContent}`);
+      });
+    });
+
+    dom.chkRightHorizontalOnly.addEventListener('change', () => {
+      state.settings.rightHorizontalOnly = dom.chkRightHorizontalOnly.checked;
+      saveJson(STORAGE_KEYS.settings, state.settings);
+      resetRightJoy();
+    });
+
+    // 动作页按钮
+    dom.btnAddSingleAction.addEventListener('click', () => openSingleActionModal(null));
+    dom.btnNewGroup.addEventListener('click', () => openGroupModal(null));
+    dom.btnStopGroup.addEventListener('click', stopActionGroup);
+    dom.btnAddStepRow.addEventListener('click', () => addStepEditorRow());
+
+    // 弹窗关闭
+    document.querySelectorAll('[data-close]').forEach(btn => {
+      btn.addEventListener('click', () => $(btn.dataset.close).classList.add('hidden'));
+    });
+
+    dom.singleActionForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const id = dom.saId.value || `act_${Date.now()}`;
+      const item = {
+        id,
+        name: dom.saName.value.trim(),
+        cmd: dom.saCmd.value.trim(),
+        icon: dom.saIcon.value.trim() || '✨',
+        mood: dom.saMood.value,
+        quick: dom.saQuick.checked,
+      };
+      const idx = state.singleActions.findIndex(a => a.id === id);
+      if (idx >= 0) state.singleActions[idx] = item;
+      else state.singleActions.push(item);
+      saveJson(STORAGE_KEYS.actions, state.singleActions);
+      renderSingleActions();
+      renderQuickActions();
+      dom.singleActionModal.classList.add('hidden');
+      showToast('单步动作已保存 ✨');
+    });
+
+    dom.groupForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const rows = [...dom.stepsEditorList.querySelectorAll('.step-edit-row')];
+      const steps = rows.map(r => ({
+        label: r.querySelector('.st-label').value.trim(),
+        cmd: r.querySelector('.st-cmd').value.trim(),
+        delay: Number(r.querySelector('.st-delay').value) || 400,
+      })).filter(s => s.cmd);
+      if (!steps.length) {
+        showToast('请至少添加一个有效步骤');
+        return;
+      }
+      const id = dom.grpId.value || `grp_${Date.now()}`;
+      const grp = {
+        id,
+        name: dom.grpName.value.trim(),
+        desc: dom.grpDesc.value.trim(),
+        steps,
+      };
+      const idx = state.groups.findIndex(g => g.id === id);
+      if (idx >= 0) state.groups[idx] = grp;
+      else state.groups.push(grp);
+      saveJson(STORAGE_KEYS.groups, state.groups);
+      renderGroups();
+      dom.groupModal.classList.add('hidden');
+      showToast('动作指令组已保存 🎉');
+    });
+
+    // 通信终端
+    dom.cmdSendForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const text = dom.cmdInput.value;
+      if (!text) return;
+      const payload = dom.chkAppendCrlf.checked ? `${text}\r\n` : text;
+      const ok = await sendCommand(payload);
+      if (ok) dom.cmdInput.value = '';
+    });
+
+    dom.btnClearLog.addEventListener('click', () => {
+      state.logs = [];
+      dom.logConsole.innerHTML = '';
+      showToast('日志已清空');
+    });
+
+    dom.btnExportLog.addEventListener('click', () => {
+      const content = state.logs.map(l => `[${l.time}] [${l.dir.toUpperCase()}] ${l.msg}`).join('\n');
+      downloadFile('nailong-ble-log.txt', content, 'text/plain');
+    });
+
+    // 设置页监听
+    const syncSetting = () => {
+      state.settings.protocol = dom.selProtocol.value;
+      state.settings.blePreset = dom.selBlePreset.value;
+      state.settings.serviceUuid = dom.inpServiceUuid.value.trim();
+      state.settings.charUuid = dom.inpCharUuid.value.trim();
+      state.settings.maxMove = Number(dom.rngMaxMove.value);
+      state.settings.maxTurn = Number(dom.rngMaxTurn.value);
+      state.settings.deadzone = Number(dom.rngDeadzone.value);
+      state.settings.intervalMs = Number(dom.rngInterval.value);
+
+      dom.lblMaxMove.textContent = state.settings.maxMove;
+      dom.lblMaxTurn.textContent = state.settings.maxTurn;
+      dom.lblDeadzone.textContent = `${state.settings.deadzone}%`;
+      dom.lblInterval.textContent = `${state.settings.intervalMs} ms`;
+
+      saveJson(STORAGE_KEYS.settings, state.settings);
+      startJoyLoop();
+      updateStatusUI();
+    };
+
+    dom.selBlePreset.addEventListener('change', () => {
+      const p = BLE_PRESETS[dom.selBlePreset.value];
+      if (p) {
+        dom.inpServiceUuid.value = p.service;
+        dom.inpCharUuid.value = p.char;
+      }
+      syncSetting();
+    });
+
+    [dom.selProtocol, dom.inpServiceUuid, dom.inpCharUuid, dom.rngMaxMove, dom.rngMaxTurn, dom.rngDeadzone, dom.rngInterval]
+      .forEach(el => el.addEventListener('input', syncSetting));
+
+    dom.btnResetSettings.addEventListener('click', () => {
+      state.settings = structuredClone(DEFAULT_SETTINGS);
+      saveJson(STORAGE_KEYS.settings, state.settings);
+      renderSettingsUI();
+      startJoyLoop();
+      updateStatusUI();
+      showToast('参数已恢复默认 🍔');
+    });
+
+    dom.btnExportConfig.addEventListener('click', () => {
+      const data = JSON.stringify({
+        singleActions: state.singleActions,
+        groups: state.groups,
+      }, null, 2);
+      downloadFile('nailong-actions-config.json', data, 'application/json');
+      showToast('已导出动作组配置 JSON');
+    });
+
+    dom.inpImportConfig.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const parsed = JSON.parse(await file.text());
+        if (Array.isArray(parsed.singleActions)) {
+          state.singleActions = parsed.singleActions;
+          saveJson(STORAGE_KEYS.actions, state.singleActions);
+        }
+        if (Array.isArray(parsed.groups)) {
+          state.groups = parsed.groups;
+          saveJson(STORAGE_KEYS.groups, state.groups);
+        }
+        renderSingleActions();
+        renderQuickActions();
+        renderGroups();
+        showToast('动作组配置导入成功 🎉');
+      } catch {
+        showToast('JSON 格式有误，导入失败');
+      }
+      e.target.value = '';
+    });
+
+    // 键盘控制 (仅在未聚焦输入框时)
+    window.addEventListener('keydown', (e) => {
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+      if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE'].includes(e.code)) {
+        state.keys.add(e.code);
+        recalcVelocity();
+      } else if (e.code === 'Space' && state.currentPage === 'drive') {
+        e.preventDefault();
+        dom.btnEstop.click();
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (state.keys.delete(e.code)) {
+        recalcVelocity();
+      }
+    });
+
+    // 页面失焦安全保护
+    window.addEventListener('blur', () => {
+      state.keys.clear();
+      resetLeftJoy();
+      resetRightJoy();
+    });
+  }
+
+  function downloadFile(filename, text, mime) {
+    const blob = new Blob([text], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  /* ==================== 串口绘图曲线引擎 ==================== */
+  function parsePlotLine(raw) {
+    const s = raw.trim();
+    if (!s || s.startsWith('@OK:')) return null;
+
+    // 1. 键值对模式：vx:12.3, vy:-4.5 或 kp=1.2 err=-0.4
+    const kvRegex = /([A-Za-z_\u4e00-\u9fa5][A-Za-z0-9_\u4e00-\u9fa5]*)\s*[:=]\s*([-+]?\d+(?:\.\d+)?)/g;
+    const kvResult = {};
+    let kvCount = 0;
+    let m;
+    while ((m = kvRegex.exec(s)) !== null) {
+      const val = Number(m[2]);
+      if (Number.isFinite(val)) {
+        kvResult[m[1]] = val;
+        kvCount++;
+      }
+    }
+    if (kvCount > 0) return kvResult;
+
+    // 2. 纯数字列表模式（VOFA+ FireWater / Arduino Plotter）：12.3, -4.5, 67
+    const parts = s.split(/[,\s;]+/).filter(Boolean);
+    if (parts.length > 0 && parts.every(p => /^[-+]?\d+(?:\.\d+)?$/.test(p))) {
+      const res = {};
+      parts.slice(0, 8).forEach((p, idx) => {
+        res[`CH${idx + 1}`] = Number(p);
+      });
+      return res;
+    }
+    return null;
+  }
+
+  function pushPlotSample(sampleObj) {
+    const P = state.plotter;
+    if (P.paused) return;
+
+    const keys = Object.keys(sampleObj);
+    if (!keys.length) return;
+
+    const t = nowTime();
+    P.timestamps.push(t);
+    const prevLen = P.timestamps.length - 1;
+
+    // 若出现新通道，补齐前置 NaN
+    keys.forEach((k) => {
+      if (!P.channels[k]) {
+        const color = PLOT_PALETTE[P.channelOrder.length % PLOT_PALETTE.length];
+        P.channels[k] = {
+          color,
+          visible: true,
+          data: new Array(prevLen).fill(NaN),
+          last: sampleObj[k],
+          min: sampleObj[k],
+          max: sampleObj[k],
+        };
+        P.channelOrder.push(k);
+        renderPlotChannelsBar();
+      }
+    });
+
+    // 为所有通道追加当前帧
+    P.channelOrder.forEach((k) => {
+      const ch = P.channels[k];
+      const v = Object.prototype.hasOwnProperty.call(sampleObj, k) ? Number(sampleObj[k]) : NaN;
+      ch.data.push(v);
+      if (Number.isFinite(v)) {
+        ch.last = v;
+        if (!Number.isFinite(ch.min) || v < ch.min) ch.min = v;
+        if (!Number.isFinite(ch.max) || v > ch.max) ch.max = v;
+      }
+    });
+
+    // 裁剪超出历史上限的数据
+    if (P.timestamps.length > P.maxHistory) {
+      P.timestamps.shift();
+      P.channelOrder.forEach((k) => P.channels[k].data.shift());
+    }
+
+    updatePlotChannelReadouts();
+    if (state.currentPage === 'plotter') {
+      drawPlotter();
+    }
+  }
+
+  function renderPlotChannelsBar() {
+    const P = state.plotter;
+    if (!P.channelOrder.length) {
+      dom.plotChannelsBar.innerHTML = '<span class="hint-text">暂无曲线数据：连接蓝牙接收数据、开启模拟模式推摇杆，或点右上角「🧪 测试波形」~</span>';
+      return;
+    }
+    dom.plotChannelsBar.innerHTML = '';
+    P.channelOrder.forEach((name) => {
+      const ch = P.channels[name];
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `ch-chip ${ch.visible ? '' : 'muted'}`;
+      btn.dataset.ch = name;
+      btn.innerHTML = `<span class="ch-swatch" style="background:${ch.color}"></span><span>${escapeHtml(name)}</span><span class="ch-val">${formatNum(ch.last)}</span>`;
+      btn.addEventListener('click', () => {
+        ch.visible = !ch.visible;
+        btn.classList.toggle('muted', !ch.visible);
+        drawPlotter();
+      });
+      dom.plotChannelsBar.appendChild(btn);
+    });
+  }
+
+  function updatePlotChannelReadouts() {
+    const P = state.plotter;
+    dom.plotRateTag.textContent = `${P.timestamps.length} pts`;
+    P.channelOrder.forEach((name) => {
+      const chip = dom.plotChannelsBar.querySelector(`[data-ch="${CSS.escape(name)}"] .ch-val`);
+      if (chip) chip.textContent = formatNum(P.channels[name].last);
+    });
+  }
+
+  function formatNum(n) {
+    if (!Number.isFinite(n)) return '--';
+    return Math.abs(n) >= 100 ? n.toFixed(1) : n.toFixed(2).replace(/\.00$/, '');
+  }
+
+  function drawPlotter() {
+    const canvas = dom.plotCanvas;
+    const wrap = dom.plotCanvasWrap;
+    if (!canvas || !wrap) return;
+
+    const rect = wrap.getBoundingClientRect();
+    if (rect.width < 10 || rect.height < 10) return;
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.floor(rect.width);
+    const h = Math.floor(rect.height);
+    if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+      canvas.width = Math.floor(w * dpr);
+      canvas.height = Math.floor(h * dpr);
+    }
+
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    // 深焦糖示波器背景
+    ctx.fillStyle = '#2C1E14';
+    ctx.fillRect(0, 0, w, h);
+
+    const padL = 52, padR = 16, padT = 16, padB = 26;
+    const plotW = Math.max(10, w - padL - padR);
+    const plotH = Math.max(10, h - padT - padB);
+
+    const P = state.plotter;
+    const total = P.timestamps.length;
+    const win = P.windowSize;
+    const startIdx = Math.max(0, total - win);
+    const count = total - startIdx;
+
+    // 计算 Y 轴范围
+    let yMin = P.yMin;
+    let yMax = P.yMax;
+    if (P.autoY) {
+      let lo = Infinity, hi = -Infinity;
+      P.channelOrder.forEach((k) => {
+        const ch = P.channels[k];
+        if (!ch.visible) return;
+        for (let i = startIdx; i < total; i++) {
+          const v = ch.data[i];
+          if (Number.isFinite(v)) {
+            if (v < lo) lo = v;
+            if (v > hi) hi = v;
+          }
+        }
+      });
+      if (Number.isFinite(lo) && Number.isFinite(hi)) {
+        const span = Math.max(2, hi - lo);
+        yMin = lo - span * 0.12;
+        yMax = hi + span * 0.12;
+      } else {
+        yMin = -50;
+        yMax = 50;
+      }
+    }
+    if (yMax <= yMin) yMax = yMin + 1;
+
+    const toY = (v) => padT + plotH * (1 - (v - yMin) / (yMax - yMin));
+    const toX = (i) => padL + (count <= 1 ? plotW : ((i - startIdx) / Math.max(1, Math.min(win - 1, Math.max(count - 1, 1)))) * plotW);
+
+    // 绘制网格与 Y 轴刻度
+    ctx.strokeStyle = 'rgba(255, 232, 163, 0.12)';
+    ctx.lineWidth = 1;
+    ctx.font = '11px ui-monospace, Consolas, monospace';
+    ctx.fillStyle = '#D5BC9B';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+
+    const yTicks = 5;
+    for (let t = 0; t <= yTicks; t++) {
+      const y = padT + (plotH * t) / yTicks;
+      const val = yMax - ((yMax - yMin) * t) / yTicks;
+      ctx.beginPath();
+      ctx.moveTo(padL, y);
+      ctx.lineTo(padL + plotW, y);
+      ctx.stroke();
+      ctx.fillText(formatNum(val), padL - 7, y);
+    }
+
+    // 竖向网格
+    const xTicks = 6;
+    for (let t = 0; t <= xTicks; t++) {
+      const x = padL + (plotW * t) / xTicks;
+      ctx.beginPath();
+      ctx.moveTo(x, padT);
+      ctx.lineTo(x, padT + plotH);
+      ctx.stroke();
+    }
+
+    // 零线高亮
+    if (yMin < 0 && yMax > 0) {
+      const zy = toY(0);
+      ctx.strokeStyle = 'rgba(255, 225, 93, 0.35)';
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      ctx.moveTo(padL, zy);
+      ctx.lineTo(padL + plotW, zy);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    if (count === 0) {
+      ctx.fillStyle = 'rgba(255, 241, 198, 0.45)';
+      ctx.textAlign = 'center';
+      ctx.font = '13px sans-serif';
+      ctx.fillText('等待蓝牙波形数据，或点击右上角「🧪 测试波形」体验实时绘图', padL + plotW / 2, padT + plotH / 2);
+      return;
+    }
+
+    // 绘制各通道曲线
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(padL, padT, plotW, plotH);
+    ctx.clip();
+
+    P.channelOrder.forEach((k) => {
+      const ch = P.channels[k];
+      if (!ch.visible) return;
+      ctx.strokeStyle = ch.color;
+      ctx.lineWidth = 2.2;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      let started = false;
+      for (let i = startIdx; i < total; i++) {
+        const v = ch.data[i];
+        if (!Number.isFinite(v)) {
+          started = false;
+          continue;
+        }
+        const x = toX(i);
+        const y = toY(v);
+        if (!started) {
+          ctx.moveTo(x, y);
+          started = true;
+        } else {
+          ctx.lineTo(x, y);
+        }
+      }
+      ctx.stroke();
+    });
+    ctx.restore();
+
+    // 底部时间首尾标注
+    ctx.fillStyle = '#BFA587';
+    ctx.textBaseline = 'top';
+    ctx.textAlign = 'left';
+    ctx.fillText(P.timestamps[startIdx] || '', padL, padT + plotH + 6);
+    ctx.textAlign = 'right';
+    ctx.fillText(P.timestamps[total - 1] || '', padL + plotW, padT + plotH + 6);
+
+    // 悬停十字准星与读数
+    if (P.hoverIdx >= startIdx && P.hoverIdx < total) {
+      const hx = toX(P.hoverIdx);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.moveTo(hx, padT);
+      ctx.lineTo(hx, padT + plotH);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      const rows = [`<div><strong>#${P.hoverIdx + 1}</strong> ${P.timestamps[P.hoverIdx]}</div>`];
+      P.channelOrder.forEach((k) => {
+        const ch = P.channels[k];
+        if (!ch.visible) return;
+        const v = ch.data[P.hoverIdx];
+        if (Number.isFinite(v)) {
+          const hy = toY(v);
+          ctx.fillStyle = ch.color;
+          ctx.beginPath();
+          ctx.arc(hx, hy, 4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        rows.push(`<div style="color:${ch.color}">${escapeHtml(k)}: ${formatNum(v)}</div>`);
+      });
+      dom.plotTooltip.innerHTML = rows.join('');
+      dom.plotTooltip.classList.remove('hidden');
+    } else {
+      dom.plotTooltip.classList.add('hidden');
+    }
+  }
+
+  function clearPlotter() {
+    const P = state.plotter;
+    P.channels = {};
+    P.channelOrder = [];
+    P.timestamps = [];
+    P.hoverIdx = -1;
+    renderPlotChannelsBar();
+    updatePlotChannelReadouts();
+    drawPlotter();
+  }
+
+  function togglePlotDemo() {
+    const P = state.plotter;
+    if (P.demoRunning) {
+      clearInterval(P.demoTimer);
+      P.demoTimer = null;
+      P.demoRunning = false;
+      dom.btnPlotDemo.textContent = '🧪 测试波形';
+      showToast('已停止测试波形');
+      return;
+    }
+    P.demoRunning = true;
+    P.demoPhase = 0;
+    dom.btnPlotDemo.textContent = '⏹ 停止测试';
+    showToast('正在生成模拟 PID 响应曲线 📈');
+    P.demoTimer = setInterval(() => {
+      P.demoPhase += 0.14;
+      const target = Math.sin(P.demoPhase * 0.35) > 0 ? 60 : -60;
+      const damp = Math.exp(-((P.demoPhase % 9) * 0.45));
+      const actual = target - target * damp * Math.cos((P.demoPhase % 9) * 2.2) + (Math.random() - 0.5) * 2.5;
+      const err = target - actual;
+      const pwm = clamp(err * 1.4 + Math.sin(P.demoPhase) * 8, -100, 100);
+      pushPlotSample({
+        Target: Number(target.toFixed(1)),
+        Actual: Number(actual.toFixed(2)),
+        PID_Out: Number(pwm.toFixed(2)),
+      });
+    }, 60);
+  }
+
+  function bindPlotterEvents() {
+    dom.btnPlotPause.addEventListener('click', () => {
+      state.plotter.paused = !state.plotter.paused;
+      dom.btnPlotPause.textContent = state.plotter.paused ? '▶ 继续' : '⏸ 暂停';
+    });
+    dom.btnPlotDemo.addEventListener('click', togglePlotDemo);
+    dom.btnPlotClear.addEventListener('click', () => {
+      clearPlotter();
+      showToast('波形已清空');
+    });
+    dom.btnPlotCsv.addEventListener('click', () => {
+      const P = state.plotter;
+      if (!P.timestamps.length) {
+        showToast('还没有波形数据可导出哦');
+        return;
+      }
+      const header = ['Time', ...P.channelOrder].join(',');
+      const lines = P.timestamps.map((t, i) => [t, ...P.channelOrder.map(k => Number.isFinite(P.channels[k].data[i]) ? P.channels[k].data[i] : '')].join(','));
+      downloadFile('nailong-plot-data.csv', [header, ...lines].join('\n'), 'text/csv;charset=utf-8');
+      showToast('已导出波形 CSV 📥');
+    });
+    dom.btnPlotPng.addEventListener('click', () => {
+      const a = document.createElement('a');
+      a.download = 'nailong-plot.png';
+      a.href = dom.plotCanvas.toDataURL('image/png');
+      a.click();
+      showToast('已保存波形截图 📷');
+    });
+
+    dom.selPlotSource.addEventListener('change', () => {
+      state.plotter.source = dom.selPlotSource.value;
+    });
+    dom.selPlotWindow.addEventListener('change', () => {
+      state.plotter.windowSize = Number(dom.selPlotWindow.value);
+      drawPlotter();
+    });
+    const syncYRange = () => {
+      state.plotter.autoY = dom.chkPlotAutoY.checked;
+      dom.plotYRangeBox.classList.toggle('disabled', state.plotter.autoY);
+      state.plotter.yMin = Number(dom.inpPlotYMin.value);
+      state.plotter.yMax = Number(dom.inpPlotYMax.value);
+      drawPlotter();
+    };
+    dom.chkPlotAutoY.addEventListener('change', syncYRange);
+    dom.inpPlotYMin.addEventListener('input', syncYRange);
+    dom.inpPlotYMax.addEventListener('input', syncYRange);
+    syncYRange();
+
+    const updateHover = (clientX) => {
+      const P = state.plotter;
+      const total = P.timestamps.length;
+      if (!total) return;
+      const rect = dom.plotCanvasWrap.getBoundingClientRect();
+      const padL = 52, padR = 16;
+      const plotW = Math.max(10, rect.width - padL - padR);
+      const ratio = clamp((clientX - rect.left - padL) / plotW, 0, 1);
+      const startIdx = Math.max(0, total - P.windowSize);
+      const count = total - startIdx;
+      P.hoverIdx = startIdx + Math.round(ratio * Math.max(0, count - 1));
+      drawPlotter();
+    };
+
+    dom.plotCanvasWrap.addEventListener('pointermove', (e) => updateHover(e.clientX));
+    dom.plotCanvasWrap.addEventListener('pointerdown', (e) => updateHover(e.clientX));
+    dom.plotCanvasWrap.addEventListener('pointerleave', () => {
+      state.plotter.hoverIdx = -1;
+      drawPlotter();
+    });
+    window.addEventListener('resize', () => {
+      if (state.currentPage === 'plotter') drawPlotter();
+    });
+  }
+
+  /* ==================== PWA 离线安装与实体手柄直连 (Gamepad API) ==================== */
+  function initPwaSupport() {
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+    let deferredPrompt = null;
+    const btnInstall = document.getElementById('btnPwaInstall');
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      if (btnInstall) btnInstall.classList.remove('hidden');
+    });
+    if (btnInstall) {
+      btnInstall.addEventListener('click', async () => {
+        if (!deferredPrompt) return;
+        deferredPrompt.prompt();
+        const choice = await deferredPrompt.userChoice;
+        if (choice && choice.outcome === 'accepted') {
+          showToast('已添加到桌面！下次从桌面图标打开即可全屏离线操控 🐉');
+        }
+        deferredPrompt = null;
+        btnInstall.classList.add('hidden');
+      });
+    }
+  }
+
+  function initHardwareGamepad() {
+    const badge = document.getElementById('gamepadBadge');
+    const prevButtons = new Map();
+    let hadActiveStick = false;
+
+    const applyKnobVisual = (baseEl, knobEl, nx, ny, isRight) => {
+      if (!baseEl || !knobEl) return;
+      const rect = baseEl.getBoundingClientRect();
+      const knobW = knobEl.getBoundingClientRect().width || 72;
+      const maxR = Math.max(24, rect.width / 2 - knobW / 2 - 4);
+      const dx = clamp(nx, -1, 1) * maxR;
+      const dy = (isRight && state.settings.rightHorizontalOnly) ? 0 : clamp(-ny, -1, 1) * maxR;
+      knobEl.style.transform = `translate(${dx}px, ${dy}px)`;
+    };
+
+    window.addEventListener('gamepadconnected', (e) => {
+      if (badge) {
+        badge.classList.remove('hidden');
+        badge.textContent = '🎮 手柄直连';
+        badge.title = `已直连：${e.gamepad.id}（左摇杆平移 · 右摇杆旋转 · A/B/X/Y 动作 · Menu 解锁 · View 急停）`;
+      }
+      addLog('sys', `已直连实体手柄：${e.gamepad.id}`);
+      showToast('检测到实体手柄！可直接推双摇杆控车 🎮');
+    });
+
+    window.addEventListener('gamepaddisconnected', () => {
+      const anyLeft = Array.from(navigator.getGamepads ? navigator.getGamepads() : []).some(Boolean);
+      if (!anyLeft && badge) badge.classList.add('hidden');
+      if (hadActiveStick) {
+        hadActiveStick = false;
+        if (!state.leftJoy.active) { state.leftJoy.x = 0; state.leftJoy.y = 0; applyKnobVisual(dom.leftJoyBase, dom.leftJoyKnob, 0, 0, false); }
+        if (!state.rightJoy.active) { state.rightJoy.x = 0; state.rightJoy.y = 0; applyKnobVisual(dom.rightJoyBase, dom.rightJoyKnob, 0, 0, true); }
+        recalcVelocity();
+      }
+    });
+
+    const poll = () => {
+      const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+      const gp = Array.from(pads).find((p) => p && p.connected);
+      if (gp) {
+        if (badge && badge.classList.contains('hidden')) badge.classList.remove('hidden');
+        const dz = Math.max(0.1, state.settings.deadzone / 100);
+        const ax = (i) => (gp.axes && gp.axes.length > i ? gp.axes[i] : 0);
+
+        let lx = ax(0);
+        let ly = -ax(1); // 摇杆向上为 -1，转为 +1
+        let rx = ax(2);
+        let ry = -ax(3);
+        if (Math.hypot(lx, ly) < dz) { lx = 0; ly = 0; }
+        if (Math.hypot(rx, ry) < dz) { rx = 0; ry = 0; }
+
+        const stickMoved = lx !== 0 || ly !== 0 || rx !== 0 || ry !== 0;
+        if (stickMoved || hadActiveStick) {
+          if (!state.leftJoy.active) {
+            state.leftJoy.x = clamp(lx, -1, 1);
+            state.leftJoy.y = clamp(ly, -1, 1);
+            applyKnobVisual(dom.leftJoyBase, dom.leftJoyKnob, state.leftJoy.x, state.leftJoy.y, false);
+          }
+          if (!state.rightJoy.active) {
+            state.rightJoy.x = clamp(rx, -1, 1);
+            state.rightJoy.y = state.settings.rightHorizontalOnly ? 0 : clamp(ry, -1, 1);
+            applyKnobVisual(dom.rightJoyBase, dom.rightJoyKnob, state.rightJoy.x, state.rightJoy.y, true);
+          }
+          hadActiveStick = stickMoved;
+          recalcVelocity();
+        }
+
+        // 实体按键边缘触发：A/B/X/Y 对应前 4 个快捷动作，Menu(9) 解锁/锁定，View(8) 急停
+        const pressed = (idx) => !!(gp.buttons && gp.buttons[idx] && gp.buttons[idx].pressed);
+        const onEdge = (idx, fn) => {
+          const cur = pressed(idx);
+          const was = prevButtons.get(idx) || false;
+          prevButtons.set(idx, cur);
+          if (cur && !was) fn();
+        };
+
+        const quickList = state.singleActions.filter((a) => a.quick);
+        const actionPool = quickList.length ? quickList : state.singleActions;
+        [0, 1, 2, 3].forEach((btnIdx, slot) => {
+          onEdge(btnIdx, () => {
+            const act = actionPool[slot];
+            if (act) triggerSingleAction(act);
+          });
+        });
+        onEdge(9, () => {
+          const btnUnlock = document.getElementById('btnUnlock');
+          if (btnUnlock) btnUnlock.click();
+        });
+        onEdge(8, () => {
+          const btnEstop = document.getElementById('btnEstop');
+          if (btnEstop) btnEstop.click();
+        });
+      }
+      requestAnimationFrame(poll);
+    };
+    requestAnimationFrame(poll);
+  }
+
+  /* ==================== 初始化 ==================== */
+  function init() {
+    renderSettingsUI();
+    renderSingleActions();
+    renderQuickActions();
+    renderGroups();
+    bindEvents();
+    bindPlotterEvents();
+    initPwaSupport();
+    initHardwareGamepad();
+    startJoyLoop();
+    addLog('sys', '奶龙蓝牙遥控器已就绪！支持 BLE 蓝牙、PWA 桌面全屏安装与盖世小鸡手柄直连。');
+    updateStatusUI();
+  }
+
+  init();
+})();
