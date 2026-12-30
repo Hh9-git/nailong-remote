@@ -2092,8 +2092,16 @@
           }
         }
 
-        // 实体按键边缘触发：A/B/X/Y 对应前 4 个快捷动作，Menu(9) 解锁/锁定，View(8) 急停
-        const pressed = (idx) => !!(gp.buttons && gp.buttons[idx] && gp.buttons[idx].pressed);
+        // 实体按键边缘触发（完整 GameSir X5 Lite 原生配置）：
+        // A/B/X/Y -> 快捷动作 1~4；LB/RB -> 速度降/升档；LT/RT -> 按住临时精细/冲刺；
+        // Menu(9) -> 解锁/锁定；View(8) -> 急停；十字键 ↑↓←→ (12~15) -> 动作连招组 1~4
+        const gpStatusEl = document.getElementById('gpConfigStatus');
+        if (gpStatusEl && !gpStatusEl.dataset.boundId) {
+          gpStatusEl.dataset.boundId = gp.id;
+          gpStatusEl.textContent = `已直连：${gp.id}（${gp.axes.length} 轴 · ${gp.buttons.length} 键 · 60Hz 原生直控）`;
+        }
+
+        const pressed = (idx) => !!(gp.buttons && gp.buttons[idx] && (gp.buttons[idx].pressed || gp.buttons[idx].value > 0.45));
         const onEdge = (idx, fn) => {
           const cur = pressed(idx);
           const was = prevButtons.get(idx) || false;
@@ -2101,6 +2109,46 @@
           if (cur && !was) fn();
         };
 
+        // LT(6) 按住临时 40% 精细，RT(7) 按住临时 100% 冲刺，松开自动恢复
+        const ltDown = pressed(6);
+        const rtDown = pressed(7);
+        if (ltDown !== (prevButtons.get('ltHeld') || false) || rtDown !== (prevButtons.get('rtHeld') || false)) {
+          if (!(prevButtons.get('ltHeld') || prevButtons.get('rtHeld')) && (ltDown || rtDown)) {
+            prevButtons.set('savedSpeed', state.speedScale);
+          }
+          prevButtons.set('ltHeld', ltDown);
+          prevButtons.set('rtHeld', rtDown);
+          if (ltDown && !rtDown) {
+            state.speedScale = 0.4;
+          } else if (rtDown && !ltDown) {
+            state.speedScale = 1.0;
+          } else if (!ltDown && !rtDown) {
+            state.speedScale = prevButtons.get('savedSpeed') || 0.7;
+          }
+          document.querySelectorAll('.seg-btn').forEach((b) => {
+            b.classList.toggle('active', Math.abs(Number(b.dataset.speed) - state.speedScale) < 0.05);
+          });
+          recalcVelocity();
+        }
+
+        // LB(4) 降档 / RB(5) 升档
+        const gears = [0.4, 0.7, 1.0];
+        const stepGear = (delta) => {
+          let idx = gears.findIndex((g) => Math.abs(g - state.speedScale) < 0.05);
+          if (idx < 0) idx = 1;
+          idx = clamp(idx + delta, 0, gears.length - 1);
+          state.speedScale = gears[idx];
+          prevButtons.set('savedSpeed', state.speedScale);
+          document.querySelectorAll('.seg-btn').forEach((b) => {
+            b.classList.toggle('active', Math.abs(Number(b.dataset.speed) - state.speedScale) < 0.05);
+          });
+          recalcVelocity();
+          showToast(`速度档位：${Math.round(state.speedScale * 100)}%`);
+        };
+        onEdge(4, () => stepGear(-1));
+        onEdge(5, () => stepGear(1));
+
+        // A(0), B(1), X(2), Y(3) -> 快捷单步动作 1~4
         const quickList = state.singleActions.filter((a) => a.quick);
         const actionPool = quickList.length ? quickList : state.singleActions;
         [0, 1, 2, 3].forEach((btnIdx, slot) => {
@@ -2109,6 +2157,16 @@
             if (act) triggerSingleAction(act);
           });
         });
+
+        // 十字键 上(12) 下(13) 左(14) 右(15) -> 一键运行动作连招组 1~4
+        [12, 13, 14, 15].forEach((btnIdx, slot) => {
+          onEdge(btnIdx, () => {
+            const grp = state.groups[slot];
+            if (grp) runActionGroup(grp);
+          });
+        });
+
+        // Menu(9) 解锁/锁定，View(8) 急停
         onEdge(9, () => {
           const btnUnlock = document.getElementById('btnUnlock');
           if (btnUnlock) btnUnlock.click();
