@@ -1992,22 +1992,39 @@
     const badge = document.getElementById('gamepadBadge');
     const prevButtons = new Map();
     let hadActiveStick = false;
+    let lastPointerTouchMs = 0;
+    let smoothLx = 0, smoothLy = 0, smoothRx = 0, smoothRy = 0;
+
+    // 监听触摸事件：若用户正在用手指或 PadControl 触控模式拖动摇杆，短时屏蔽 Gamepad API 避免双源抢占跳变
+    const markPointerTouch = () => { lastPointerTouchMs = performance.now(); };
+    if (dom.leftJoyBase) {
+      dom.leftJoyBase.addEventListener('pointerdown', markPointerTouch, { passive: true });
+      dom.leftJoyBase.addEventListener('pointermove', markPointerTouch, { passive: true });
+    }
+    if (dom.rightJoyBase) {
+      dom.rightJoyBase.addEventListener('pointerdown', markPointerTouch, { passive: true });
+      dom.rightJoyBase.addEventListener('pointermove', markPointerTouch, { passive: true });
+    }
 
     const applyKnobVisual = (baseEl, knobEl, nx, ny, isRight) => {
       if (!baseEl || !knobEl) return;
       const rect = baseEl.getBoundingClientRect();
       const knobW = knobEl.getBoundingClientRect().width || 72;
       const maxR = Math.max(24, rect.width / 2 - knobW / 2 - 4);
-      const dx = clamp(nx, -1, 1) * maxR;
-      const dy = (isRight && state.settings.rightHorizontalOnly) ? 0 : clamp(-ny, -1, 1) * maxR;
-      knobEl.style.transform = `translate(${dx}px, ${dy}px)`;
+      let vx = clamp(nx, -1, 1);
+      let vy = (isRight && state.settings.rightHorizontalOnly) ? 0 : clamp(ny, -1, 1);
+      const mag = Math.hypot(vx, vy);
+      if (mag > 1) { vx /= mag; vy /= mag; }
+      const dx = vx * maxR;
+      const dy = -vy * maxR;
+      knobEl.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
     };
 
     window.addEventListener('gamepadconnected', (e) => {
       if (badge) {
         badge.classList.remove('hidden');
         badge.textContent = '🎮 手柄直连';
-        badge.title = `已直连：${e.gamepad.id}（左摇杆平移 · 右摇杆旋转 · A/B/X/Y 动作 · Menu 解锁 · View 急停）`;
+        badge.title = `已直连：${e.gamepad.id}（建议 PadControl 切「原生模式」享零跳变 60Hz 丝滑直控）`;
       }
       addLog('sys', `已直连实体手柄：${e.gamepad.id}`);
       showToast('检测到实体手柄！可直接推双摇杆控车 🎮');
@@ -2018,6 +2035,7 @@
       if (!anyLeft && badge) badge.classList.add('hidden');
       if (hadActiveStick) {
         hadActiveStick = false;
+        smoothLx = smoothLy = smoothRx = smoothRy = 0;
         if (!state.leftJoy.active) { state.leftJoy.x = 0; state.leftJoy.y = 0; applyKnobVisual(dom.leftJoyBase, dom.leftJoyKnob, 0, 0, false); }
         if (!state.rightJoy.active) { state.rightJoy.x = 0; state.rightJoy.y = 0; applyKnobVisual(dom.rightJoyBase, dom.rightJoyKnob, 0, 0, true); }
         recalcVelocity();
@@ -2029,30 +2047,47 @@
       const gp = Array.from(pads).find((p) => p && p.connected);
       if (gp) {
         if (badge && badge.classList.contains('hidden')) badge.classList.remove('hidden');
-        const dz = Math.max(0.1, state.settings.deadzone / 100);
-        const ax = (i) => (gp.axes && gp.axes.length > i ? gp.axes[i] : 0);
+        // 若 350ms 内有手指或 PadControl 模拟触屏拖动，避免双源互相覆盖跳变
+        const pointerBusy = state.leftJoy.active || state.rightJoy.active || (performance.now() - lastPointerTouchMs < 350);
+        if (!pointerBusy) {
+          const dz = Math.max(0.1, state.settings.deadzone / 100);
+          const ax = (i) => (gp.axes && gp.axes.length > i ? gp.axes[i] : 0);
 
-        let lx = ax(0);
-        let ly = -ax(1); // 摇杆向上为 -1，转为 +1
-        let rx = ax(2);
-        let ry = -ax(3);
-        if (Math.hypot(lx, ly) < dz) { lx = 0; ly = 0; }
-        if (Math.hypot(rx, ry) < dz) { rx = 0; ry = 0; }
+          let lx = ax(0);
+          let ly = -ax(1);
+          let rx = ax(2);
+          let ry = -ax(3);
 
-        const stickMoved = lx !== 0 || ly !== 0 || rx !== 0 || ry !== 0;
-        if (stickMoved || hadActiveStick) {
-          if (!state.leftJoy.active) {
-            state.leftJoy.x = clamp(lx, -1, 1);
-            state.leftJoy.y = clamp(ly, -1, 1);
+          // 径向死区重映射 + 圆形限幅，消除中心抖动和拉到底溢出跳变
+          const remap = (x, y) => {
+            const r = Math.hypot(x, y);
+            if (r <= dz) return [0, 0];
+            const nr = Math.min(1, (r - dz) / Math.max(0.01, 1 - dz));
+            return [(x / r) * nr, (y / r) * nr];
+          };
+          [lx, ly] = remap(lx, ly);
+          [rx, ry] = remap(rx, ry);
+
+          // 一阶低通 EMA 平滑滤波（回中时立刻归零，运动时滤除 8-bit 量化抖动）
+          const alpha = 0.42;
+          smoothLx = lx === 0 ? 0 : smoothLx + (lx - smoothLx) * alpha;
+          smoothLy = ly === 0 ? 0 : smoothLy + (ly - smoothLy) * alpha;
+          smoothRx = rx === 0 ? 0 : smoothRx + (rx - smoothRx) * alpha;
+          smoothRy = ry === 0 ? 0 : smoothRy + (ry - smoothRy) * alpha;
+
+          const stickMoved = smoothLx !== 0 || smoothLy !== 0 || smoothRx !== 0 || smoothRy !== 0;
+          if (stickMoved || hadActiveStick) {
+            state.leftJoy.x = clamp(smoothLx, -1, 1);
+            state.leftJoy.y = clamp(smoothLy, -1, 1);
             applyKnobVisual(dom.leftJoyBase, dom.leftJoyKnob, state.leftJoy.x, state.leftJoy.y, false);
-          }
-          if (!state.rightJoy.active) {
-            state.rightJoy.x = clamp(rx, -1, 1);
-            state.rightJoy.y = state.settings.rightHorizontalOnly ? 0 : clamp(ry, -1, 1);
+
+            state.rightJoy.x = clamp(smoothRx, -1, 1);
+            state.rightJoy.y = state.settings.rightHorizontalOnly ? 0 : clamp(smoothRy, -1, 1);
             applyKnobVisual(dom.rightJoyBase, dom.rightJoyKnob, state.rightJoy.x, state.rightJoy.y, true);
+
+            hadActiveStick = stickMoved;
+            recalcVelocity();
           }
-          hadActiveStick = stickMoved;
-          recalcVelocity();
         }
 
         // 实体按键边缘触发：A/B/X/Y 对应前 4 个快捷动作，Menu(9) 解锁/锁定，View(8) 急停
