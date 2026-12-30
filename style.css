@@ -1987,3 +1987,34 @@ html, body {
     white-space: nowrap;
   }
 }
+
+/* 当浏览器地址栏未隐藏导致可视高度 < 360px 时的超紧凑自适应，确保底部 4 个动作键完整可见 */
+@media (orientation: landscape) and (max-height: 360px) {
+  #page-drive .mascot-card {
+    padding: 4px 6px;
+    gap: 5px;
+  }
+  #page-drive .speech-bubble {
+    display: none;
+  }
+  #page-drive .mascot-frame {
+    width: 54px;
+    height: 54px;
+  }
+  #page-drive .control-deck {
+    padding: 5px 7px;
+    gap: 4px;
+  }
+  #page-drive .safety-row .btn-3d {
+    padding: 4px 6px;
+    font-size: 11px;
+  }
+  #page-drive .quick-act-btn {
+    padding: 3px 4px;
+    font-size: 10px;
+  }
+  #page-drive .joy-base {
+    width: clamp(106px, 44dvh, 148px);
+    height: clamp(106px, 44dvh, 148px);
+  }
+}

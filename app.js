@@ -1243,8 +1243,15 @@
       dom.btnFullscreen.addEventListener('click', async () => {
         try {
           if (!getFsEl()) {
-            const req = document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen;
-            if (req) await req.call(document.documentElement);
+            const el = document.documentElement;
+            const req = el.requestFullscreen || el.webkitRequestFullscreen || document.body.requestFullscreen || document.body.webkitRequestFullscreen;
+            if (req) {
+              try {
+                await req.call(el.requestFullscreen || el.webkitRequestFullscreen ? el : document.body, { navigationUI: 'hide' });
+              } catch {
+                await req.call(el.requestFullscreen || el.webkitRequestFullscreen ? el : document.body);
+              }
+            }
             if (screen.orientation && screen.orientation.lock) {
               screen.orientation.lock('landscape').catch(() => {});
             }
