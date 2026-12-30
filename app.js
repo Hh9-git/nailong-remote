@@ -2079,10 +2079,12 @@
           if (stickMoved || hadActiveStick) {
             state.leftJoy.x = clamp(smoothLx, -1, 1);
             state.leftJoy.y = clamp(smoothLy, -1, 1);
+            if (dom.leftJoyBase) dom.leftJoyBase.classList.toggle('active', smoothLx !== 0 || smoothLy !== 0);
             applyKnobVisual(dom.leftJoyBase, dom.leftJoyKnob, state.leftJoy.x, state.leftJoy.y, false);
 
             state.rightJoy.x = clamp(smoothRx, -1, 1);
             state.rightJoy.y = state.settings.rightHorizontalOnly ? 0 : clamp(smoothRy, -1, 1);
+            if (dom.rightJoyBase) dom.rightJoyBase.classList.toggle('active', smoothRx !== 0 || smoothRy !== 0);
             applyKnobVisual(dom.rightJoyBase, dom.rightJoyKnob, state.rightJoy.x, state.rightJoy.y, true);
 
             hadActiveStick = stickMoved;
