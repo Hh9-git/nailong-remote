@@ -1996,6 +1996,154 @@
     let smoothLx = 0, smoothLy = 0, smoothRx = 0, smoothRy = 0;
     let preferredPadIdx = -1;
     let lastDiagUpdateMs = 0;
+    let bridgeConnected = false;
+    let bridgeLastMsgMs = 0;
+    let bridgePrevKeys = new Set();
+
+    // ==================== 本机 PadControl Root 直连桥 (ws://127.0.0.1:18765) ====================
+    // 彻底绕开 Android 12 Edge 浏览器读不到模拟摇杆轴的系统限制，60Hz 零延迟直收双摇杆与全按键！
+    const handleBridgeFrame = (msg) => {
+      bridgeLastMsgMs = performance.now();
+      const dz = Math.max(0.08, state.settings.deadzone / 100);
+      const remap = (x, y) => {
+        const r = Math.hypot(x, y);
+        if (r <= dz) return [0, 0];
+        const nr = Math.min(1, (r - dz) / Math.max(0.01, 1 - dz));
+        return [(x / r) * nr, (y / r) * nr];
+      };
+
+      let [lx, ly] = remap(Number(msg.lx) || 0, -(Number(msg.ly) || 0));
+      let [rx, ry] = remap(Number(msg.rx) || 0, -(Number(msg.ry) || 0));
+
+      const alpha = 0.5;
+      smoothLx = lx === 0 ? 0 : smoothLx + (lx - smoothLx) * alpha;
+      smoothLy = ly === 0 ? 0 : smoothLy + (ly - smoothLy) * alpha;
+      smoothRx = rx === 0 ? 0 : smoothRx + (rx - smoothRx) * alpha;
+      smoothRy = ry === 0 ? 0 : smoothRy + (ry - smoothRy) * alpha;
+
+      if (badge) {
+        badge.classList.remove('hidden');
+        badge.textContent = (smoothLx !== 0 || smoothLy !== 0 || smoothRx !== 0)
+          ? `⚡ ${smoothLx.toFixed(1)},${smoothLy.toFixed(1)}|${smoothRx.toFixed(1)}`
+          : '⚡ 桥接直连';
+      }
+
+      const gpStatusEl = document.getElementById('gpConfigStatus');
+      if (gpStatusEl && performance.now() - lastDiagUpdateMs > 180) {
+        lastDiagUpdateMs = performance.now();
+        gpStatusEl.textContent = `已通过 PadControl 本机直连桥接 (127.0.0.1:18765) · L(${lx.toFixed(2)},${ly.toFixed(2)}) R(${rx.toFixed(2)},${ry.toFixed(2)})`;
+      }
+
+      const pointerBusy = state.leftJoy.active || state.rightJoy.active || (performance.now() - lastPointerTouchMs < 350);
+      if (!pointerBusy) {
+        const stickMoved = smoothLx !== 0 || smoothLy !== 0 || smoothRx !== 0 || smoothRy !== 0;
+        if (stickMoved || hadActiveStick) {
+          state.leftJoy.x = clamp(smoothLx, -1, 1);
+          state.leftJoy.y = clamp(smoothLy, -1, 1);
+          if (dom.leftJoyBase) dom.leftJoyBase.classList.toggle('active', smoothLx !== 0 || smoothLy !== 0);
+          applyKnobVisual(dom.leftJoyBase, dom.leftJoyKnob, state.leftJoy.x, state.leftJoy.y, false);
+
+          state.rightJoy.x = clamp(smoothRx, -1, 1);
+          state.rightJoy.y = state.settings.rightHorizontalOnly ? 0 : clamp(smoothRy, -1, 1);
+          if (dom.rightJoyBase) dom.rightJoyBase.classList.toggle('active', smoothRx !== 0 || smoothRy !== 0);
+          applyKnobVisual(dom.rightJoyBase, dom.rightJoyKnob, state.rightJoy.x, state.rightJoy.y, true);
+
+          hadActiveStick = stickMoved;
+          recalcVelocity();
+        }
+      }
+
+      // 按键处理（Android KeyCode: 96=A, 97=B, 99=X, 100=Y, 102=LB, 103=RB, 108=Menu, 109=View, 19/20/21/22=十字键）
+      const curKeys = new Set(Array.isArray(msg.k) ? msg.k : []);
+      if ((Number(msg.hy) || 0) < -0.5) curKeys.add(19);
+      if ((Number(msg.hy) || 0) > 0.5) curKeys.add(20);
+      if ((Number(msg.hx) || 0) < -0.5) curKeys.add(21);
+      if ((Number(msg.hx) || 0) > 0.5) curKeys.add(22);
+
+      const onKeyEdge = (kc, fn) => {
+        if (curKeys.has(kc) && !bridgePrevKeys.has(kc)) fn();
+      };
+
+      // LT / RT 按住临时精细 / 冲刺
+      const ltDown = (Number(msg.lt) || 0) > 0.45 || curKeys.has(104);
+      const rtDown = (Number(msg.rt) || 0) > 0.45 || curKeys.has(105);
+      if (ltDown !== (prevButtons.get('bLt') || false) || rtDown !== (prevButtons.get('bRt') || false)) {
+        if (!(prevButtons.get('bLt') || prevButtons.get('bRt')) && (ltDown || rtDown)) {
+          prevButtons.set('bSavedSpeed', state.speedScale);
+        }
+        prevButtons.set('bLt', ltDown);
+        prevButtons.set('bRt', rtDown);
+        if (ltDown && !rtDown) state.speedScale = 0.4;
+        else if (rtDown && !ltDown) state.speedScale = 1.0;
+        else if (!ltDown && !rtDown) state.speedScale = prevButtons.get('bSavedSpeed') || 0.7;
+        document.querySelectorAll('.seg-btn').forEach((b) => {
+          b.classList.toggle('active', Math.abs(Number(b.dataset.speed) - state.speedScale) < 0.05);
+        });
+        recalcVelocity();
+      }
+
+      const gears = [0.4, 0.7, 1.0];
+      const stepGear = (delta) => {
+        let idx = gears.findIndex((g) => Math.abs(g - state.speedScale) < 0.05);
+        if (idx < 0) idx = 1;
+        idx = clamp(idx + delta, 0, gears.length - 1);
+        state.speedScale = gears[idx];
+        prevButtons.set('bSavedSpeed', state.speedScale);
+        document.querySelectorAll('.seg-btn').forEach((b) => {
+          b.classList.toggle('active', Math.abs(Number(b.dataset.speed) - state.speedScale) < 0.05);
+        });
+        recalcVelocity();
+        showToast(`速度档位：${Math.round(state.speedScale * 100)}%`);
+      };
+      onKeyEdge(102, () => stepGear(-1));
+      onKeyEdge(103, () => stepGear(1));
+
+      const quickList = state.singleActions.filter((a) => a.quick);
+      const actionPool = quickList.length ? quickList : state.singleActions;
+      [96, 97, 99, 100].forEach((kc, slot) => {
+        onKeyEdge(kc, () => {
+          const act = actionPool[slot];
+          if (act) triggerSingleAction(act);
+        });
+      });
+      [19, 20, 21, 22].forEach((kc, slot) => {
+        onKeyEdge(kc, () => {
+          const grp = state.groups[slot];
+          if (grp) runActionGroup(grp);
+        });
+      });
+      onKeyEdge(108, () => { const b = document.getElementById('btnUnlock'); if (b) b.click(); });
+      onKeyEdge(109, () => { const b = document.getElementById('btnEstop'); if (b) b.click(); });
+
+      bridgePrevKeys = curKeys;
+    };
+
+    const connectLocalBridge = () => {
+      try {
+        const ws = new WebSocket('ws://127.0.0.1:18765');
+        ws.onopen = () => {
+          bridgeConnected = true;
+          if (badge) {
+            badge.classList.remove('hidden');
+            badge.textContent = '⚡ 桥接直连';
+          }
+          addLog('sys', '已连接 PadControl 本机直连桥 (ws://127.0.0.1:18765) ⚡');
+        };
+        ws.onmessage = (ev) => {
+          try { handleBridgeFrame(JSON.parse(ev.data)); } catch {}
+        };
+        ws.onclose = () => {
+          bridgeConnected = false;
+          setTimeout(connectLocalBridge, 2000);
+        };
+        ws.onerror = () => {
+          try { ws.close(); } catch {}
+        };
+      } catch {
+        setTimeout(connectLocalBridge, 3000);
+      }
+    };
+    connectLocalBridge();
 
     // 监听触摸事件：若用户正在用手指或 PadControl 触控模式拖动摇杆，短时屏蔽 Gamepad API 避免双源抢占跳变
     const markPointerTouch = () => { lastPointerTouchMs = performance.now(); };
@@ -2059,6 +2207,11 @@
     });
 
     const poll = () => {
+      // 若 PadControl 本机 WebSocket 桥已连上，优先由桥接驱动，避免与浏览器 Gamepad API 冲突
+      if (bridgeConnected) {
+        requestAnimationFrame(poll);
+        return;
+      }
       const gp = pickBestGamepad();
       if (gp) {
         if (badge && badge.classList.contains('hidden')) badge.classList.remove('hidden');
