@@ -2078,7 +2078,9 @@
           let lx = ax(0);
           let ly = -ax(1);
           let rx = ax(2);
-          let ry = -ax(3);
+          let ry = (gp.mapping !== 'standard' && gp.axes.length >= 6 && Math.abs(ax(3)) < 0.02 && Math.abs(ax(5)) > 0.05)
+            ? -ax(5)
+            : -ax(3);
 
           // 径向死区重映射 + 圆形限幅，消除中心抖动和拉到底溢出跳变
           const remap = (x, y) => {
@@ -2091,11 +2093,17 @@
           [rx, ry] = remap(rx, ry);
 
           // 一阶低通 EMA 平滑滤波（回中时立刻归零，运动时滤除 8-bit 量化抖动）
-          const alpha = 0.42;
+          const alpha = 0.45;
           smoothLx = lx === 0 ? 0 : smoothLx + (lx - smoothLx) * alpha;
           smoothLy = ly === 0 ? 0 : smoothLy + (ly - smoothLy) * alpha;
           smoothRx = rx === 0 ? 0 : smoothRx + (rx - smoothRx) * alpha;
           smoothRy = ry === 0 ? 0 : smoothRy + (ry - smoothRy) * alpha;
+
+          if (badge) {
+            badge.textContent = (smoothLx !== 0 || smoothLy !== 0 || smoothRx !== 0)
+              ? `🎮 ${smoothLx.toFixed(1)},${smoothLy.toFixed(1)}|${smoothRx.toFixed(1)}`
+              : `🎮 直连(${gp.axes.length}轴)`;
+          }
 
           const stickMoved = smoothLx !== 0 || smoothLy !== 0 || smoothRx !== 0 || smoothRy !== 0;
           if (stickMoved || hadActiveStick) {
