@@ -1749,9 +1749,13 @@
       e.target.value = '';
     });
 
-    // 键盘控制 (仅在未聚焦输入框时)
+    // 键盘控制 (仅在未聚焦输入框时；同时拦截方向键避免手柄十字键触发浏览器焦点乱跳)
     window.addEventListener('keydown', (e) => {
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+        e.preventDefault();
+        return;
+      }
       if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE'].includes(e.code)) {
         state.keys.add(e.code);
         recalcVelocity();
@@ -2246,7 +2250,7 @@
     // 彻底绕开 Android 12 Edge 浏览器读不到模拟摇杆轴的系统限制，60Hz 零延迟直收双摇杆与全按键！
     const handleBridgeFrame = (msg) => {
       bridgeLastMsgMs = performance.now();
-      const dz = Math.max(0.08, state.settings.deadzone / 100);
+      const dz = Math.max(0.01, state.settings.deadzone / 100);
       const remap = (x, y) => {
         const r = Math.hypot(x, y);
         if (r <= dz) return [0, 0];
@@ -2257,7 +2261,7 @@
       let [lx, ly] = remap(Number(msg.lx) || 0, -(Number(msg.ly) || 0));
       let [rx, ry] = remap(Number(msg.rx) || 0, -(Number(msg.ry) || 0));
 
-      const alpha = 0.5;
+      const alpha = 0.78;
       smoothLx = lx === 0 ? 0 : smoothLx + (lx - smoothLx) * alpha;
       smoothLy = ly === 0 ? 0 : smoothLy + (ly - smoothLy) * alpha;
       smoothRx = rx === 0 ? 0 : smoothRx + (rx - smoothRx) * alpha;
@@ -2342,19 +2346,42 @@
       onKeyEdge(102, () => stepGear(-1));
       onKeyEdge(103, () => stepGear(1));
 
+      // A/B/X/Y (96/97/99/100) -> 实体微调按键（支持按住连发 + 圆形按钮同步高亮）
       const quickList = state.singleActions.filter((a) => a.quick);
       const actionPool = quickList.length ? quickList : state.singleActions;
+      if (!window._abxyBridgeTimers) window._abxyBridgeTimers = {};
       [96, 97, 99, 100].forEach((kc, slot) => {
-        onKeyEdge(kc, () => {
+        const cur = curKeys.has(kc);
+        const was = bridgePrevKeys.has(kc);
+        const uiBtn = document.querySelector(`#quickActionBtns [data-pad-slot="${slot}"]`);
+        if (uiBtn) uiBtn.classList.toggle('pad-pressed', cur);
+        if (cur && !was) {
           const act = actionPool[slot];
-          if (act) triggerSingleAction(act);
-        });
+          if (act) {
+            triggerSingleAction(act);
+            if (act.repeat) {
+              clearInterval(window._abxyBridgeTimers[slot]);
+              window._abxyBridgeTimers[slot] = setInterval(() => triggerSingleAction(act), 220);
+            }
+          }
+        } else if (!cur && was) {
+          clearInterval(window._abxyBridgeTimers[slot]);
+          delete window._abxyBridgeTimers[slot];
+        }
       });
-      [19, 20, 21, 22].forEach((kc, slot) => {
-        onKeyEdge(kc, () => {
-          const grp = state.groups[slot];
-          if (grp) runActionGroup(grp);
-        });
+
+      // 十字键 ↑↓←→ (19/20/21/22) -> 统一走自定义十字键微调引擎（升降/伸缩/按住连发 + 可视化高亮）
+      const bridgeDpadMap = [
+        [19, 'up'],
+        [20, 'down'],
+        [21, 'left'],
+        [22, 'right'],
+      ];
+      bridgeDpadMap.forEach(([kc, dir]) => {
+        const cur = curKeys.has(kc);
+        const was = bridgePrevKeys.has(kc);
+        if (cur && !was) handleDpadPress(dir, 'bridge');
+        else if (!cur && was) handleDpadRelease(dir, 'bridge');
       });
       onKeyEdge(108, () => { const b = document.getElementById('btnUnlock'); if (b) b.click(); });
       onKeyEdge(109, () => { const b = document.getElementById('btnEstop'); if (b) b.click(); });
