@@ -4027,3 +4027,61 @@ body[data-theme="nvwa"] .speed-k {
     max-width: 42px;
   }
 }
+
+
+/* ==================== 顶部迷你悬浮提示胶囊 (v31) ==================== */
+@keyframes toastDropIn {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.toast-wrap {
+  top: 44px !important;
+  bottom: auto !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  z-index: 320 !important;
+  align-items: center;
+  max-width: 72vw;
+}
+
+.toast {
+  background: rgba(15, 23, 42, 0.86) !important;
+  color: #f8fafc !important;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  padding: 4px 12px !important;
+  border-radius: 999px !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 70vw;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.24) !important;
+  animation: toastDropIn 0.16s ease-out !important;
+}
+
+body[data-theme="nvwa"] .toast {
+  background: rgba(13, 33, 43, 0.92) !important;
+  color: #f6efe0 !important;
+  border-color: rgba(232, 185, 79, 0.45);
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+  .toast-wrap {
+    top: 6px !important;
+  }
+  .toast {
+    padding: 3px 10px !important;
+    font-size: 10.5px !important;
+  }
+}

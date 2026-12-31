@@ -360,16 +360,24 @@
     return d.toTimeString().slice(0, 8) + '.' + String(d.getMilliseconds()).padStart(3, '0');
   }
 
+  let toastDismissTimer = null;
   function showToast(text) {
+    if (!dom.toastWrap) return;
+    // 单胶囊复用替换：连发微调按键时绝不堆叠一长串提示挡屏
+    dom.toastWrap.innerHTML = '';
+    clearTimeout(toastDismissTimer);
     const el = document.createElement('div');
     el.className = 'toast';
     el.textContent = text;
     dom.toastWrap.appendChild(el);
-    setTimeout(() => {
+    toastDismissTimer = setTimeout(() => {
       el.style.opacity = '0';
-      el.style.transition = 'opacity 0.2s ease';
-      setTimeout(() => el.remove(), 220);
-    }, 2200);
+      el.style.transform = 'translateY(-6px) scale(0.96)';
+      el.style.transition = 'opacity 0.18s ease, transform 0.18s ease';
+      setTimeout(() => {
+        if (el.parentNode) el.remove();
+      }, 200);
+    }, 1450);
   }
 
   function isConnected() {
