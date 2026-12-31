@@ -1047,11 +1047,41 @@
 
   /* ==================== 动作指令库 & 动作指令组 ==================== */
   function renderQuickActions() {
+    // 1. 主区：触屏「动作组模块」大卡片（2x2，手点屏幕一键执行 / 再点停止）
+    const grpWrap = document.getElementById('quickGroupBtns');
+    if (grpWrap) {
+      grpWrap.innerHTML = '';
+      if (!state.groups || state.groups.length === 0) {
+        grpWrap.innerHTML = '<div class="hint-text" style="grid-column:1/-1;">可在「动作组」页新建组合动作</div>';
+      } else {
+        state.groups.slice(0, 4).forEach((grp) => {
+          const isRunning = state.runningGroupId === grp.id;
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className = `touch-grp-card${isRunning ? ' running' : ''}`;
+          card.dataset.touchGrpId = grp.id;
+          const stepsCount = Array.isArray(grp.steps) ? grp.steps.length : 0;
+          card.innerHTML = `
+            <div class="touch-grp-top">
+              <span class="touch-grp-name">${escapeHtml(grp.name)}</span>
+              <span class="touch-grp-tag">${isRunning ? '⏹ 运行中' : `▶ ${stepsCount}步`}</span>
+            </div>
+            <div class="touch-grp-desc">${escapeHtml(grp.desc || '点击执行该动作组')}</div>
+          `;
+          card.addEventListener('click', () => {
+            if (state.runningGroupId === grp.id) stopActionGroup();
+            else runActionGroup(grp);
+          });
+          grpWrap.appendChild(card);
+        });
+      }
+    }
+
+    // 2. 底部紧凑条：前 4 个对应实体按键 A/B/X/Y 微调（按下实时高亮 + 支持长按连发），后 2 个放高频辅助（如复位/蜂鸣）
     dom.quickActionBtns.innerHTML = '';
-    // 优先展示勾选为快捷的单步动作，再补齐其余动作，最多 8 个（4x2 网格）
     const quicks = state.singleActions.filter(a => a.quick);
     const rest = state.singleActions.filter(a => !a.quick);
-    const list = [...quicks, ...rest].slice(0, 8);
+    const list = [...quicks, ...rest].slice(0, 6);
     const keyHints = ['A', 'B', 'X', 'Y'];
 
     if (list.length === 0) {
@@ -1059,26 +1089,33 @@
     } else {
       list.forEach((act, idx) => {
         const btn = document.createElement('button');
+        btn.type = 'button';
         btn.className = 'quick-act-btn';
+        if (idx < 4) btn.dataset.padSlot = String(idx);
         const kBadge = idx < 4 ? `<kbd class="pad-k">${keyHints[idx]}</kbd>` : '';
         btn.innerHTML = `${kBadge}<span>${act.icon || '✨'}</span><span class="qa-name">${escapeHtml(act.name)}</span>`;
-        btn.addEventListener('click', () => triggerSingleAction(act));
+        if (act.repeat) {
+          let tmr = null;
+          btn.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            btn.setPointerCapture?.(e.pointerId);
+            btn.classList.add('pad-pressed');
+            triggerSingleAction(act);
+            clearInterval(tmr);
+            tmr = setInterval(() => triggerSingleAction(act), 220);
+          });
+          const stop = () => {
+            btn.classList.remove('pad-pressed');
+            clearInterval(tmr);
+            tmr = null;
+          };
+          btn.addEventListener('pointerup', stop);
+          btn.addEventListener('pointercancel', stop);
+          btn.addEventListener('lostpointercapture', stop);
+        } else {
+          btn.addEventListener('click', () => triggerSingleAction(act));
+        }
         dom.quickActionBtns.appendChild(btn);
-      });
-    }
-
-    // 中间底部渲染动作连招组快捷按键（最多 4 个，对应手柄十字键 ↑ ↓ ← →）
-    const grpWrap = document.getElementById('quickGroupBtns');
-    if (grpWrap) {
-      grpWrap.innerHTML = '';
-      const dpadHints = ['↑', '↓', '←', '→'];
-      state.groups.slice(0, 4).forEach((grp, idx) => {
-        const btn = document.createElement('button');
-        btn.className = 'quick-grp-btn';
-        btn.innerHTML = `<kbd class="pad-k pad-k-grp">${dpadHints[idx] || '▶'}</kbd><span class="qa-name">${escapeHtml(grp.name)}</span>`;
-        btn.title = grp.desc || grp.name;
-        btn.addEventListener('click', () => runActionGroup(grp));
-        grpWrap.appendChild(btn);
       });
     }
   }
@@ -1170,6 +1207,7 @@
       });
       dom.groupsList.appendChild(card);
     });
+    renderQuickActions();
   }
 
   async function runActionGroup(grp) {
@@ -2479,14 +2517,29 @@
         onEdge(4, () => stepGear(-1));
         onEdge(5, () => stepGear(1));
 
-        // A(0), B(1), X(2), Y(3) -> 快捷单步动作 1~4
+        // A(0), B(1), X(2), Y(3) -> 实体微调按键（支持按住连发微调 + 屏幕按键高亮）
         const quickList = state.singleActions.filter((a) => a.quick);
         const actionPool = quickList.length ? quickList : state.singleActions;
+        if (!window._abxyTimers) window._abxyTimers = {};
         [0, 1, 2, 3].forEach((btnIdx, slot) => {
-          onEdge(btnIdx, () => {
+          const cur = pressed(btnIdx);
+          const was = prevButtons.get(btnIdx) || false;
+          prevButtons.set(btnIdx, cur);
+          const uiBtn = document.querySelector(`#quickActionBtns [data-pad-slot="${slot}"]`);
+          if (uiBtn) uiBtn.classList.toggle('pad-pressed', cur);
+          if (cur && !was) {
             const act = actionPool[slot];
-            if (act) triggerSingleAction(act);
-          });
+            if (act) {
+              triggerSingleAction(act);
+              if (act.repeat) {
+                clearInterval(window._abxyTimers[slot]);
+                window._abxyTimers[slot] = setInterval(() => triggerSingleAction(act), 220);
+              }
+            }
+          } else if (!cur && was) {
+            clearInterval(window._abxyTimers[slot]);
+            delete window._abxyTimers[slot];
+          }
         });
 
         // 十字键 上(12) 下(13) 左(14) 右(15) -> 接入可自定义十字键引擎（支持按住连发微调 / 单步动作 / 动作组 / 底盘微调）

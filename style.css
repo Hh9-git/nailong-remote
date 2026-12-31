@@ -3595,3 +3595,146 @@ body[data-theme="nvwa"] .dpad-cfg-head {
     max-width: 26px;
   }
 }
+
+
+/* ==================== 动作组触控主模块 + 实体键微调提示条 (v27) ==================== */
+.quick-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.quick-sub-hint {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--muted, #64748b);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.touch-group-deck {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 6px !important;
+  margin-bottom: 6px;
+}
+
+.touch-grp-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  padding: 7px 9px;
+  border-radius: 11px;
+  border: 1.5px solid var(--border, rgba(15, 23, 42, 0.14));
+  background: var(--card-soft, rgba(15, 23, 42, 0.04));
+  color: var(--ink, #1e293b);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.touch-grp-card:active {
+  transform: scale(0.97);
+}
+
+.touch-grp-card.running {
+  border-color: var(--accent, #2563eb);
+  background: var(--accent-soft, rgba(37, 99, 235, 0.14));
+  box-shadow: 0 0 0 1px var(--accent, #2563eb);
+}
+
+.touch-grp-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 4px;
+}
+
+.touch-grp-name {
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.touch-grp-tag {
+  font-size: 9.5px;
+  font-weight: 800;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: var(--accent-soft, rgba(37, 99, 235, 0.12));
+  color: var(--accent, #2563eb);
+  flex-shrink: 0;
+}
+
+.touch-grp-card.running .touch-grp-tag {
+  background: #ef4444;
+  color: #ffffff;
+}
+
+.touch-grp-desc {
+  font-size: 10px;
+  color: var(--muted, #64748b);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  width: 100%;
+}
+
+.compact-pad-strip {
+  display: grid !important;
+  grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+  gap: 4px !important;
+}
+
+.compact-pad-strip .quick-act-btn {
+  padding: 4px 3px !important;
+  font-size: 10px !important;
+  gap: 2px !important;
+}
+
+.compact-pad-strip .quick-act-btn.pad-pressed {
+  background: var(--accent, #2563eb) !important;
+  border-color: var(--accent, #2563eb) !important;
+  color: #ffffff !important;
+  transform: scale(0.95);
+}
+
+body[data-theme="dark"] .touch-grp-card {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(148, 163, 184, 0.22);
+  color: #f1f5f9;
+}
+
+body[data-theme="nvwa"] .touch-grp-card {
+  background: rgba(232, 185, 79, 0.08);
+  border-color: rgba(232, 185, 79, 0.3);
+  color: #f6efe0;
+}
+
+body[data-theme="nvwa"] .touch-grp-tag {
+  background: rgba(232, 185, 79, 0.2);
+  color: #f5d178;
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+  .touch-grp-card {
+    padding: 5px 8px;
+  }
+  .touch-grp-name {
+    font-size: 11px;
+  }
+  .touch-grp-desc {
+    font-size: 9.5px;
+  }
+  .compact-pad-strip {
+    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+  }
+}
