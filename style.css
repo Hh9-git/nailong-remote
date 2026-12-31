@@ -1599,10 +1599,13 @@ html, body {
 .modal-box {
   width: 100%;
   max-width: 460px;
-  background: #FFFDF6;
-  border: 3px solid var(--nl-yellow-deep);
-  border-radius: 24px;
-  box-shadow: 0 12px 32px rgba(90, 57, 33, 0.22);
+  max-height: calc(100dvh - 20px);
+  display: flex;
+  flex-direction: column;
+  background: var(--card-bg);
+  border: 2.5px solid var(--nl-yellow-deep);
+  border-radius: 20px;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.25);
   overflow: hidden;
 }
 
@@ -1614,22 +1617,23 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 14px 18px;
-  background: #FFF3C4;
-  border-bottom: 2px solid var(--nl-border);
+  padding: 12px 16px;
+  background: var(--card-soft);
+  border-bottom: 1.5px solid var(--nl-border);
+  flex-shrink: 0;
 }
 
 .modal-head h3 {
   margin: 0;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 800;
 }
 
 .modal-close {
-  border: none;
-  background: #fff;
-  width: 30px;
-  height: 30px;
+  border: 1.5px solid var(--nl-border);
+  background: var(--card-bg);
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
   font-weight: 800;
   color: var(--nl-brown);
@@ -1637,10 +1641,13 @@ html, body {
 }
 
 .modal-body {
-  padding: 16px 18px;
+  padding: 12px 16px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .form-row-2 {
@@ -1653,28 +1660,28 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 800;
-  margin-top: 4px;
+  margin-top: 2px;
 }
 
 .steps-editor-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  max-height: 240px;
+  gap: 6px;
+  max-height: 200px;
   overflow-y: auto;
   padding-right: 4px;
 }
 
 .step-edit-row {
   display: grid;
-  grid-template-columns: 1.1fr 1.2fr 88px 32px;
+  grid-template-columns: 1.1fr 1.2fr 84px 30px;
   gap: 6px;
   align-items: center;
-  background: #FFF7DC;
-  padding: 8px;
-  border-radius: 12px;
+  background: var(--card-soft);
+  padding: 6px 8px;
+  border-radius: 10px;
   border: 1.5px solid var(--nl-border);
 }
 
@@ -1800,27 +1807,49 @@ html, body {
     display: none;
   }
 
-  .nav-pills {
-    width: auto;
-    order: 0;
-    padding: 2px;
-    gap: 2px;
-    flex: 1 1 auto;
-    min-width: 0;
-    overflow-x: auto;
-    scrollbar-width: none;
-    flex-wrap: nowrap;
+  /* 左侧 5 页导航收进单一功能组下拉菜单 */
+  .nav-dropdown-wrap {
+    position: relative;
+    flex-shrink: 0;
   }
 
-  .nav-pills::-webkit-scrollbar {
+  .nav-drop-btn {
+    display: inline-flex !important;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 800;
+  }
+
+  .nav-pills {
     display: none;
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    min-width: 146px;
+    flex-direction: column;
+    align-items: stretch;
+    padding: 6px;
+    gap: 4px;
+    border-radius: 14px;
+    background: var(--card-bg);
+    border: 2px solid var(--nl-border);
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.25);
+    z-index: 95;
+  }
+
+  .nav-pills.open {
+    display: flex;
   }
 
   .nav-pill {
-    flex: 0 0 auto;
-    padding: 4px 8px;
-    font-size: 11.5px;
-    gap: 3px;
+    width: 100%;
+    justify-content: flex-start;
+    padding: 7px 10px;
+    font-size: 12px;
+    border-radius: 9px;
+    gap: 7px;
     white-space: nowrap;
   }
 
@@ -2155,6 +2184,63 @@ html, body {
   #page-settings .theme-opt {
     padding: 6px 4px;
     font-size: 11px;
+  }
+
+  /* 横屏手机下弹窗自动限高、紧凑排版且内部顺畅滚动，绝不溢出屏幕 */
+  .modal-backdrop {
+    padding: 8px;
+  }
+  .modal-box,
+  .modal-lg {
+    width: min(94vw, 560px);
+    max-width: min(94vw, 560px);
+    max-height: calc(100dvh - 16px);
+    border-radius: 15px;
+  }
+  .modal-head {
+    padding: 7px 12px;
+  }
+  .modal-head h3 {
+    font-size: 13.5px;
+  }
+  .modal-close {
+    width: 24px;
+    height: 24px;
+    font-size: 12px;
+  }
+  .modal-body {
+    padding: 8px 12px;
+    gap: 7px;
+  }
+  .modal-body .form-field label {
+    font-size: 11px;
+  }
+  .modal-body .cute-input {
+    padding: 5px 8px;
+    font-size: 12px;
+    border-radius: 8px;
+  }
+  .modal-body .form-row-2 {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .steps-editor-list {
+    max-height: 120px;
+    gap: 5px;
+  }
+  .step-edit-row {
+    grid-template-columns: 1fr 1.15fr 72px 26px;
+    padding: 4px 6px;
+    gap: 5px;
+  }
+  .modal-foot {
+    margin-top: 2px;
+    gap: 8px;
+  }
+  .modal-foot .btn-3d {
+    padding: 5px 12px;
+    font-size: 12px;
+    border-radius: 9px;
   }
 }
 
@@ -3000,4 +3086,14 @@ html[data-theme="nvwa"] .mcu-rx-feed {
 
 .menu-theme-btn:hover {
   border-color: var(--nl-yellow-deep);
+}
+
+/* 桌面/竖屏默认隐藏横屏专属的左侧功能组下拉按钮 */
+.nav-drop-btn {
+  display: none;
+}
+
+.drop-caret {
+  font-size: 10px;
+  opacity: 0.75;
 }

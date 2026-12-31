@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="assets/nl_wave.png" />
   <title>奶龙蓝牙遥控器 · Nailong BLE Controller</title>
-  <link rel="stylesheet" href="style.css?v=21" />
+  <link rel="stylesheet" href="style.css?v=22" />
 </head>
 <body>
   <!-- 顶部状态与导航栏 -->
@@ -23,23 +23,28 @@
       </div>
     </div>
 
-    <nav class="nav-pills" role="tablist" aria-label="功能页面切换">
-      <button class="nav-pill active" data-page="drive" role="tab" aria-selected="true">
-        <span class="pill-icon">🎮</span><span class="pill-label">双摇杆</span>
+    <div class="nav-dropdown-wrap" id="navDropdownWrap">
+      <button type="button" id="btnNavDropdown" class="btn-chip nav-drop-btn" aria-haspopup="true" aria-expanded="false">
+        <span id="navDropLabel">🎮 双摇杆</span><span class="drop-caret">▾</span>
       </button>
-      <button class="nav-pill" data-page="actions" role="tab" aria-selected="false">
-        <span class="pill-icon">✨</span><span class="pill-label">动作组</span>
-      </button>
-      <button class="nav-pill" data-page="terminal" role="tab" aria-selected="false">
-        <span class="pill-icon">📡</span><span class="pill-label">蓝牙通信</span>
-      </button>
-      <button class="nav-pill" data-page="plotter" role="tab" aria-selected="false">
-        <span class="pill-icon">📈</span><span class="pill-label">曲线绘图</span>
-      </button>
-      <button class="nav-pill" data-page="settings" role="tab" aria-selected="false">
-        <span class="pill-icon">🍔</span><span class="pill-label">设置</span>
-      </button>
-    </nav>
+      <nav class="nav-pills" id="navPills" role="tablist" aria-label="功能页面切换">
+        <button class="nav-pill active" data-page="drive" role="tab" aria-selected="true">
+          <span class="pill-icon">🎮</span><span class="pill-label">双摇杆</span>
+        </button>
+        <button class="nav-pill" data-page="actions" role="tab" aria-selected="false">
+          <span class="pill-icon">✨</span><span class="pill-label">动作组</span>
+        </button>
+        <button class="nav-pill" data-page="terminal" role="tab" aria-selected="false">
+          <span class="pill-icon">📡</span><span class="pill-label">蓝牙通信</span>
+        </button>
+        <button class="nav-pill" data-page="plotter" role="tab" aria-selected="false">
+          <span class="pill-icon">📈</span><span class="pill-label">曲线绘图</span>
+        </button>
+        <button class="nav-pill" data-page="settings" role="tab" aria-selected="false">
+          <span class="pill-icon">⚙️</span><span class="pill-label">设置</span>
+        </button>
+      </nav>
+    </div>
 
     <div class="top-actions">
       <span id="gamepadBadge" class="btn-chip hidden" style="background:#DCFCE7;color:#15803D;border-color:#86EFAC;cursor:default;" title="已检测到物理手柄">🎮 手柄直连</span>
@@ -606,6 +611,6 @@
   <!-- 底部轻提示 Toast -->
   <div class="toast-wrap" id="toastWrap"></div>
 
-  <script src="app.js?v=21"></script>
+  <script src="app.js?v=22"></script>
 </body>
 </html>

@@ -1283,11 +1283,19 @@
   /* ==================== 页面切换与事件绑定 ==================== */
   function switchPage(pageId) {
     state.currentPage = pageId;
+    let activeText = '🎮 双摇杆';
     document.querySelectorAll('.nav-pill').forEach(btn => {
       const active = btn.dataset.page === pageId;
       btn.classList.toggle('active', active);
       btn.setAttribute('aria-selected', String(active));
+      if (active) activeText = btn.textContent.trim();
     });
+    const navDropLabel = document.getElementById('navDropLabel');
+    if (navDropLabel) navDropLabel.textContent = activeText;
+    const navPills = document.getElementById('navPills');
+    if (navPills) navPills.classList.remove('open');
+    const btnNavDropdown = document.getElementById('btnNavDropdown');
+    if (btnNavDropdown) btnNavDropdown.setAttribute('aria-expanded', 'false');
     document.querySelectorAll('.page').forEach(sec => {
       sec.classList.toggle('active', sec.id === `page-${pageId}`);
     });
@@ -2434,6 +2442,23 @@
         showToast(`已切换为：${names[nextTheme] || nextTheme}`);
       });
     });
+
+    // 左侧功能页下拉列表（横屏下将 5 个页面收进一个下拉菜单）
+    const btnNavDropdown = document.getElementById('btnNavDropdown');
+    const navPillsEl = document.getElementById('navPills');
+    if (btnNavDropdown && navPillsEl) {
+      btnNavDropdown.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isOpen = navPillsEl.classList.toggle('open');
+        btnNavDropdown.setAttribute('aria-expanded', String(isOpen));
+      });
+      document.addEventListener('click', (e) => {
+        if (!navPillsEl.contains(e.target) && !btnNavDropdown.contains(e.target)) {
+          navPillsEl.classList.remove('open');
+          btnNavDropdown.setAttribute('aria-expanded', 'false');
+        }
+      });
+    }
 
     // 顶部「☰ 更多」折叠菜单交互 + 快捷切主题
     const btnTopMenu = document.getElementById('btnTopMenu');
