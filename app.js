@@ -1524,13 +1524,42 @@
       updateStatusUI();
     });
 
+    const updateSpeedLabel = () => {
+      const pct = Math.round(state.speedScale * 100);
+      const ico = pct <= 45 ? '🐢' : (pct >= 95 ? '🚀' : '⚡');
+      const lbl = document.getElementById('speedDropLabel');
+      if (lbl) lbl.textContent = `${ico} ${pct}%`;
+      if (dom.speedSegs) {
+        dom.speedSegs.querySelectorAll('.seg-btn').forEach(b => {
+          b.classList.toggle('active', Math.abs(Number(b.dataset.scale) - state.speedScale) < 0.05);
+        });
+      }
+    };
+    window._syncSpeedDropUI = updateSpeedLabel;
+
+    const btnSpeedDropdown = document.getElementById('btnSpeedDropdown');
+    if (btnSpeedDropdown && dom.speedSegs) {
+      btnSpeedDropdown.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isOpen = dom.speedSegs.classList.toggle('open');
+        btnSpeedDropdown.setAttribute('aria-expanded', String(isOpen));
+      });
+      document.addEventListener('click', (e) => {
+        if (!dom.speedSegs.contains(e.target) && !btnSpeedDropdown.contains(e.target)) {
+          dom.speedSegs.classList.remove('open');
+          btnSpeedDropdown.setAttribute('aria-expanded', 'false');
+        }
+      });
+    }
+
     dom.speedSegs.querySelectorAll('.seg-btn').forEach(btn => {
       btn.addEventListener('click', () => {
-        dom.speedSegs.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
         state.speedScale = Number(btn.dataset.scale);
+        updateSpeedLabel();
+        dom.speedSegs.classList.remove('open');
+        if (btnSpeedDropdown) btnSpeedDropdown.setAttribute('aria-expanded', 'false');
         recalcVelocity();
-        showToast(`速度档位：${btn.textContent}`);
+        showToast(`速度档位：${Math.round(state.speedScale * 100)}%`);
       });
     });
 
@@ -2265,7 +2294,8 @@
         if (ltDown && !rtDown) state.speedScale = 0.4;
         else if (rtDown && !ltDown) state.speedScale = 1.0;
         else if (!ltDown && !rtDown) state.speedScale = prevButtons.get('bSavedSpeed') || 0.7;
-        document.querySelectorAll('.seg-btn').forEach((b) => {
+        if (window._syncSpeedDropUI) window._syncSpeedDropUI();
+        else document.querySelectorAll('.seg-btn').forEach((b) => {
           b.classList.toggle('active', Math.abs(Number(b.dataset.scale) - state.speedScale) < 0.05);
         });
         recalcVelocity();
@@ -2278,7 +2308,8 @@
         idx = clamp(idx + delta, 0, gears.length - 1);
         state.speedScale = gears[idx];
         prevButtons.set('bSavedSpeed', state.speedScale);
-        document.querySelectorAll('.seg-btn').forEach((b) => {
+        if (window._syncSpeedDropUI) window._syncSpeedDropUI();
+        else document.querySelectorAll('.seg-btn').forEach((b) => {
           b.classList.toggle('active', Math.abs(Number(b.dataset.scale) - state.speedScale) < 0.05);
         });
         recalcVelocity();
@@ -2494,7 +2525,8 @@
           } else if (!ltDown && !rtDown) {
             state.speedScale = prevButtons.get('savedSpeed') || 0.7;
           }
-          document.querySelectorAll('.seg-btn').forEach((b) => {
+          if (window._syncSpeedDropUI) window._syncSpeedDropUI();
+          else document.querySelectorAll('.seg-btn').forEach((b) => {
             b.classList.toggle('active', Math.abs(Number(b.dataset.speed) - state.speedScale) < 0.05);
           });
           recalcVelocity();
@@ -2508,7 +2540,8 @@
           idx = clamp(idx + delta, 0, gears.length - 1);
           state.speedScale = gears[idx];
           prevButtons.set('savedSpeed', state.speedScale);
-          document.querySelectorAll('.seg-btn').forEach((b) => {
+          if (window._syncSpeedDropUI) window._syncSpeedDropUI();
+          else document.querySelectorAll('.seg-btn').forEach((b) => {
             b.classList.toggle('active', Math.abs(Number(b.dataset.speed) - state.speedScale) < 0.05);
           });
           recalcVelocity();

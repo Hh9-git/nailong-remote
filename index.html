@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="assets/nl_wave.png" />
   <title>奶龙蓝牙遥控器 · Nailong BLE Controller</title>
-  <link rel="stylesheet" href="style.css?v=27" />
+  <link rel="stylesheet" href="style.css?v=28" />
 </head>
 <body>
   <!-- 顶部状态与导航栏 -->
@@ -161,24 +161,24 @@
             </div>
           </div>
 
-          <!-- 核心安全控制 -->
+          <!-- 核心安全控制 + 折叠式速度档位下拉（合为极简一行，节省空间） -->
           <div class="control-deck">
-            <div class="safety-row">
-              <button id="btnUnlock" class="btn-3d btn-mint">
+            <div class="safety-row safety-row-3">
+              <button id="btnUnlock" class="btn-3d btn-mint btn-compact">
                 <span class="btn-ico">🔓</span><span id="unlockBtnText">解锁出发</span>
               </button>
-              <button id="btnEstop" class="btn-3d btn-berry">
+              <button id="btnEstop" class="btn-3d btn-berry btn-compact">
                 <span class="btn-ico">🛑</span><span>急停锁定</span>
               </button>
-            </div>
-
-            <!-- 速度档位 -->
-            <div class="speed-box">
-              <span class="speed-label">速度档位</span>
-              <div class="speed-segs" id="speedSegs">
-                <button class="seg-btn" data-scale="0.4">慢速 40%</button>
-                <button class="seg-btn active" data-scale="0.7">标准 70%</button>
-                <button class="seg-btn" data-scale="1.0">冲刺 100%</button>
+              <div class="speed-drop-wrap" id="speedDropWrap">
+                <button type="button" id="btnSpeedDropdown" class="btn-3d btn-cream btn-compact speed-drop-btn" aria-haspopup="true" aria-expanded="false" title="点击展开选择速度档位（手柄 LB/RB 也可切档）">
+                  <span id="speedDropLabel">⚡ 70%</span><span class="drop-caret">▾</span>
+                </button>
+                <div class="speed-dropdown-menu" id="speedSegs" role="menu" aria-label="速度档位">
+                  <button type="button" class="seg-btn" data-scale="0.4" data-speed="0.4">🐢 慢速 40%</button>
+                  <button type="button" class="seg-btn active" data-scale="0.7" data-speed="0.7">⚡ 标准 70%</button>
+                  <button type="button" class="seg-btn" data-scale="1.0" data-speed="1.0">🚀 冲刺 100%</button>
+                </div>
               </div>
             </div>
 
@@ -678,7 +678,7 @@
   <!-- 底部轻提示 Toast -->
   <div class="toast-wrap" id="toastWrap"></div>
 
-  <script src="demos.js?v=27"></script>
-  <script src="app.js?v=27"></script>
+  <script src="demos.js?v=28"></script>
+  <script src="app.js?v=28"></script>
 </body>
 </html>
