@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="assets/nl_wave.png" />
   <title>奶龙蓝牙遥控器 · Nailong BLE Controller</title>
-  <link rel="stylesheet" href="style.css?v=24" />
+  <link rel="stylesheet" href="style.css?v=25" />
 </head>
 <body>
   <!-- 顶部状态与导航栏 -->
@@ -103,7 +103,7 @@
               <div class="mcu-kv"><span class="mk" id="mcuK3">CH4</span><span class="mv" id="mcuV3">--</span></div>
             </div>
           </div>
-          <div class="joy-stage joy-stage-bottom joy-stage-left">
+          <div class="joy-stage joy-stage-bottom joy-stage-left joy-dpad-row">
             <div class="joy-base joy-mini" id="leftJoyBase" data-joy="left">
               <div class="joy-ring"></div>
               <div class="joy-cross-h"></div>
@@ -112,6 +112,22 @@
                 <div class="knob-shine"></div>
                 <span class="knob-paw">🐾</span>
               </div>
+            </div>
+            <!-- 可视化十字键（物理手柄同步高亮 + 触控按住微调 + 中心点开自定义绑定） -->
+            <div class="dpad-widget" id="dpadWidget" aria-label="十字键自定义控制">
+              <button type="button" class="dpad-btn dpad-up" data-dpad="up" title="十字键 ↑">
+                <span class="dpad-arr">▲</span><span class="dpad-lbl" id="dpadLblUp">升降+</span>
+              </button>
+              <button type="button" class="dpad-btn dpad-left" data-dpad="left" title="十字键 ←">
+                <span class="dpad-arr">◀</span><span class="dpad-lbl" id="dpadLblLeft">伸缩-</span>
+              </button>
+              <button type="button" class="dpad-center" id="btnOpenDpadModal" title="自定义十字键 ↑↓←→ 绑定">⚙</button>
+              <button type="button" class="dpad-btn dpad-right" data-dpad="right" title="十字键 →">
+                <span class="dpad-arr">▶</span><span class="dpad-lbl" id="dpadLblRight">伸缩+</span>
+              </button>
+              <button type="button" class="dpad-btn dpad-down" data-dpad="down" title="十字键 ↓">
+                <span class="dpad-arr">▼</span><span class="dpad-lbl" id="dpadLblDown">升降-</span>
+              </button>
             </div>
           </div>
         </div>
@@ -528,7 +544,7 @@
             <div class="stat-item"><span class="stat-k">LB / RB</span><span class="stat-v">切换速度档位（40% / 70% / 100%）</span></div>
             <div class="stat-item"><span class="stat-k">LT / RT（按住）</span><span class="stat-v">临时精细 40% / 临时冲刺 100%</span></div>
             <div class="stat-item"><span class="stat-k">A / B / X / Y</span><span class="stat-v">快捷动作 1 ~ 4（挥手 / 抓取 / 释放 / 比耶）</span></div>
-            <div class="stat-item"><span class="stat-k">十字键 ↑ ↓ ← →</span><span class="stat-v">一键运行动作连招组 1 ~ 4</span></div>
+            <div class="stat-item"><span class="stat-k">十字键 ↑ ↓ ← →</span><span class="stat-v">自定义机构微调 / 动作 / 动作组（点左栏十字键中心 ⚙ 配置）</span></div>
           </div>
         </div>
 
@@ -632,10 +648,34 @@
     </div>
   </div>
 
+  <!-- 弹窗：自定义十字键 ↑ ↓ ← → 绑定 -->
+  <div class="modal-backdrop hidden" id="dpadModal" role="dialog" aria-modal="true">
+    <div class="modal-box modal-lg">
+      <div class="modal-head">
+        <h3>✚ 自定义十字键绑定（当前项目独立保存）</h3>
+        <button class="modal-close" data-close="dpadModal">✕</button>
+      </div>
+      <form id="dpadForm" class="modal-body">
+        <div class="dpad-preset-bar">
+          <span class="dpad-preset-title">一键预设：</span>
+          <button type="button" class="btn-3d btn-cream btn-sm" data-dpad-preset="tower_lt">🚜 升降/伸缩</button>
+          <button type="button" class="btn-3d btn-cream btn-sm" data-dpad-preset="tower_gc">🔄 云台/夹爪</button>
+          <button type="button" class="btn-3d btn-cream btn-sm" data-dpad-preset="jog">🧭 底盘微调</button>
+          <button type="button" class="btn-3d btn-cream btn-sm" data-dpad-preset="groups">✨ 动作组 1~4</button>
+        </div>
+        <div class="dpad-config-grid" id="dpadConfigGrid"></div>
+        <div class="modal-foot">
+          <button type="button" class="btn-3d btn-cream btn-sm" data-close="dpadModal">取消</button>
+          <button type="submit" class="btn-3d btn-yellow btn-sm">保存十字键绑定</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- 底部轻提示 Toast -->
   <div class="toast-wrap" id="toastWrap"></div>
 
-  <script src="demos.js?v=24"></script>
-  <script src="app.js?v=24"></script>
+  <script src="demos.js?v=25"></script>
+  <script src="app.js?v=25"></script>
 </body>
 </html>

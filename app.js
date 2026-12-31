@@ -125,11 +125,23 @@
   })();
   const initialDemo = getDemoById(savedDemoId);
 
+  const DEFAULT_DPAD = {
+    up:    { type: 'jog', label: '微进', cmd: '!FF#', repeat: true },
+    down:  { type: 'jog', label: '微退', cmd: '!BB#', repeat: true },
+    left:  { type: 'jog', label: '微左', cmd: '!LL#', repeat: true },
+    right: { type: 'jog', label: '微右', cmd: '!RR#', repeat: true },
+  };
+
+  function getDemoDefaultDpad(demo) {
+    return structuredClone((demo && demo.dpad) ? demo.dpad : DEFAULT_DPAD);
+  }
+
   const STORAGE_KEYS = {
     activeDemo: 'nl_remote_active_demo_v1',
     get settings() { return `nl_remote_demo_${state.activeDemoId}_settings_v1`; },
     get actions()  { return `nl_remote_demo_${state.activeDemoId}_actions_v1`; },
     get groups()   { return `nl_remote_demo_${state.activeDemoId}_groups_v1`; },
+    get dpad()     { return `nl_remote_demo_${state.activeDemoId}_dpad_v1`; },
   };
 
   /* ==================== 全局运行状态 ==================== */
@@ -138,6 +150,7 @@
     settings: loadJson(`nl_remote_demo_${initialDemo.id}_settings_v1`, getDemoDefaultSettings(initialDemo)),
     singleActions: loadJson(`nl_remote_demo_${initialDemo.id}_actions_v1`, initialDemo.singleActions || DEFAULT_SINGLE_ACTIONS),
     groups: loadJson(`nl_remote_demo_${initialDemo.id}_groups_v1`, initialDemo.groups || DEFAULT_GROUPS),
+    dpad: loadJson(`nl_remote_demo_${initialDemo.id}_dpad_v1`, getDemoDefaultDpad(initialDemo)),
 
     currentPage: 'drive',
     simMode: false,
@@ -2432,12 +2445,19 @@
           });
         });
 
-        // 十字键 上(12) 下(13) 左(14) 右(15) -> 一键运行动作连招组 1~4
-        [12, 13, 14, 15].forEach((btnIdx, slot) => {
-          onEdge(btnIdx, () => {
-            const grp = state.groups[slot];
-            if (grp) runActionGroup(grp);
-          });
+        // 十字键 上(12) 下(13) 左(14) 右(15) -> 接入可自定义十字键引擎（支持按住连发微调 / 单步动作 / 动作组 / 底盘微调）
+        const dpadMap = [
+          [12, 'up'],
+          [13, 'down'],
+          [14, 'left'],
+          [15, 'right'],
+        ];
+        dpadMap.forEach(([btnIdx, dir]) => {
+          const cur = pressed(btnIdx);
+          const was = prevButtons.get(btnIdx) || false;
+          prevButtons.set(btnIdx, cur);
+          if (cur && !was) handleDpadPress(dir, 'gamepad');
+          else if (!cur && was) handleDpadRelease(dir, 'gamepad');
         });
 
         // Menu(9) 解锁/锁定，View(8) 急停
@@ -2539,12 +2559,14 @@
     state.settings = loadJson(STORAGE_KEYS.settings, getDemoDefaultSettings(demo));
     state.singleActions = loadJson(STORAGE_KEYS.actions, demo.singleActions || DEFAULT_SINGLE_ACTIONS);
     state.groups = loadJson(STORAGE_KEYS.groups, demo.groups || DEFAULT_GROUPS);
+    state.dpad = loadJson(STORAGE_KEYS.dpad, getDemoDefaultDpad(demo));
 
     applyDemoTelemetryLabels(demo);
     renderSettingsUI();
     renderSingleActions();
     renderQuickActions();
     renderGroups();
+    renderDpadWidget();
     renderDemoUI();
     startJoyLoop();
     updateStatusUI();
@@ -2561,6 +2583,7 @@
       localStorage.removeItem(STORAGE_KEYS.settings);
       localStorage.removeItem(STORAGE_KEYS.actions);
       localStorage.removeItem(STORAGE_KEYS.groups);
+      localStorage.removeItem(STORAGE_KEYS.dpad);
     } catch {}
     switchDemo(demo.id, true);
     showToast(`已将「${demo.name}」同步为 demos.js 工程默认配置`);
@@ -2574,6 +2597,7 @@
       icon: demo.icon || '📦',
       desc: demo.desc || '',
       telemetryLabels: demo.telemetryLabels || ['CH1', 'CH2', 'CH3', 'CH4'],
+      dpad: state.dpad,
       settings: state.settings,
       singleActions: state.singleActions,
       groups: state.groups,
@@ -2583,6 +2607,229 @@
     showToast(`已导出 ${demo.name} 的 demos.js 配置片段`);
   }
 
+  /* ==================== 可视化十字键与自定义绑定引擎 ==================== */
+  const DPAD_DIRS = [
+    { key: 'up',    title: '▲ 上 (↑)', lblId: 'dpadLblUp' },
+    { key: 'down',  title: '▼ 下 (↓)', lblId: 'dpadLblDown' },
+    { key: 'left',  title: '◀ 左 (←)', lblId: 'dpadLblLeft' },
+    { key: 'right', title: '▶ 右 (→)', lblId: 'dpadLblRight' },
+  ];
+  const dpadRepeatTimers = {};
+  const dpadActiveSources = { up: new Set(), down: new Set(), left: new Set(), right: new Set() };
+
+  function fireDpadOnce(dir) {
+    const cfg = (state.dpad && state.dpad[dir]) ? state.dpad[dir] : null;
+    if (!cfg) return;
+    if (cfg.type === 'action') {
+      const act = state.singleActions.find((a) => a.id === cfg.targetId) || state.singleActions[0];
+      if (act) triggerSingleAction(act);
+    } else if (cfg.type === 'group') {
+      const grp = state.groups.find((g) => g.id === cfg.targetId) || state.groups[0];
+      if (grp) runActionGroup(grp);
+    } else {
+      const cmd = (cfg.cmd || '').trim();
+      if (!cmd) return;
+      if (!isConnected()) {
+        showToast('请先连接蓝牙或开启模拟模式');
+        return;
+      }
+      sendRaw(cmd, true);
+    }
+  }
+
+  function handleDpadPress(dir, source = 'touch') {
+    const set = dpadActiveSources[dir];
+    if (!set) return;
+    const wasHeld = set.size > 0;
+    set.add(source);
+    const btnEl = document.querySelector(`#dpadWidget [data-dpad="${dir}"]`);
+    if (btnEl) btnEl.classList.add('pressed');
+    if (wasHeld) return;
+
+    fireDpadOnce(dir);
+    const cfg = (state.dpad && state.dpad[dir]) ? state.dpad[dir] : null;
+    if (cfg && cfg.repeat && (cfg.type === 'cmd' || cfg.type === 'jog' || cfg.type === 'action')) {
+      clearInterval(dpadRepeatTimers[dir]);
+      dpadRepeatTimers[dir] = setInterval(() => {
+        if (dpadActiveSources[dir].size === 0) {
+          clearInterval(dpadRepeatTimers[dir]);
+          return;
+        }
+        fireDpadOnce(dir);
+      }, 220);
+    }
+  }
+
+  function handleDpadRelease(dir, source = 'touch') {
+    const set = dpadActiveSources[dir];
+    if (!set) return;
+    set.delete(source);
+    if (set.size > 0) return;
+
+    const btnEl = document.querySelector(`#dpadWidget [data-dpad="${dir}"]`);
+    if (btnEl) btnEl.classList.remove('pressed');
+    if (dpadRepeatTimers[dir]) {
+      clearInterval(dpadRepeatTimers[dir]);
+      delete dpadRepeatTimers[dir];
+    }
+    const cfg = (state.dpad && state.dpad[dir]) ? state.dpad[dir] : null;
+    if (cfg && cfg.type === 'jog' && isConnected()) {
+      sendRaw('!SS#', true);
+    }
+  }
+
+  function renderDpadWidget() {
+    DPAD_DIRS.forEach(({ key, lblId }) => {
+      const cfg = (state.dpad && state.dpad[key]) ? state.dpad[key] : DEFAULT_DPAD[key];
+      const lblEl = document.getElementById(lblId);
+      if (lblEl) lblEl.textContent = (cfg && cfg.label) ? cfg.label : key.toUpperCase();
+    });
+  }
+
+  function renderDpadModalForm(draft) {
+    const grid = document.getElementById('dpadConfigGrid');
+    if (!grid) return;
+    const actionOpts = state.singleActions.map((a) => `<option value="${a.id}">${escapeHtml(a.icon || '')} ${escapeHtml(a.name)}</option>`).join('');
+    const groupOpts = state.groups.map((g) => `<option value="${g.id}">✨ ${escapeHtml(g.name)}</option>`).join('');
+
+    grid.innerHTML = DPAD_DIRS.map(({ key, title }) => {
+      const c = draft[key] || DEFAULT_DPAD[key];
+      const isTarget = c.type === 'action' || c.type === 'group';
+      return `
+        <div class="dpad-cfg-card" data-cfg-dir="${key}">
+          <div class="dpad-cfg-head">
+            <span>${title}</span>
+            <label class="mini-toggle" style="font-size:11px;font-weight:600;">
+              <input type="checkbox" class="dpad-inp-repeat" ${c.repeat ? 'checked' : ''} />
+              <span>按住连发</span>
+            </label>
+          </div>
+          <div class="dpad-cfg-row">
+            <select class="cute-input dpad-inp-type">
+              <option value="cmd" ${c.type === 'cmd' ? 'selected' : ''}>机构微调/指令</option>
+              <option value="jog" ${c.type === 'jog' ? 'selected' : ''}>底盘微调(松手停)</option>
+              <option value="action" ${c.type === 'action' ? 'selected' : ''}>绑定单步动作</option>
+              <option value="group" ${c.type === 'group' ? 'selected' : ''}>绑定动作连招组</option>
+            </select>
+            <input type="text" class="cute-input dpad-inp-label" value="${escapeHtml(c.label || '')}" maxlength="6" placeholder="按钮短名" />
+          </div>
+          <input type="text" class="cute-input dpad-inp-cmd${isTarget ? ' hidden' : ''}" value="${escapeHtml(c.cmd || '')}" placeholder="如 !ACT:UP# 或 !FF#" />
+          <select class="cute-input dpad-inp-action${c.type === 'action' ? '' : ' hidden'}">${actionOpts}</select>
+          <select class="cute-input dpad-inp-group${c.type === 'group' ? '' : ' hidden'}">${groupOpts}</select>
+        </div>`;
+    }).join('');
+
+    grid.querySelectorAll('.dpad-cfg-card').forEach((card) => {
+      const dir = card.dataset.cfgDir;
+      const c = draft[dir] || DEFAULT_DPAD[dir];
+      const selType = card.querySelector('.dpad-inp-type');
+      const inpCmd = card.querySelector('.dpad-inp-cmd');
+      const selAct = card.querySelector('.dpad-inp-action');
+      const selGrp = card.querySelector('.dpad-inp-group');
+      const inpLbl = card.querySelector('.dpad-inp-label');
+      if (c.targetId && c.type === 'action' && selAct) selAct.value = c.targetId;
+      if (c.targetId && c.type === 'group' && selGrp) selGrp.value = c.targetId;
+
+      selType.addEventListener('change', () => {
+        const t = selType.value;
+        inpCmd.classList.toggle('hidden', t === 'action' || t === 'group');
+        selAct.classList.toggle('hidden', t !== 'action');
+        selGrp.classList.toggle('hidden', t !== 'group');
+        if (t === 'action' && selAct.selectedOptions[0]) {
+          inpLbl.value = selAct.selectedOptions[0].textContent.replace(/^[^\u4e00-\u9fa5A-Za-z0-9]+/, '').slice(0, 4);
+        } else if (t === 'group' && selGrp.selectedOptions[0]) {
+          inpLbl.value = selGrp.selectedOptions[0].textContent.replace(/^✨\s*/, '').slice(0, 4);
+        }
+      });
+    });
+  }
+
+  function bindDpadEvents() {
+    document.querySelectorAll('#dpadWidget [data-dpad]').forEach((btn) => {
+      const dir = btn.dataset.dpad;
+      btn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        btn.setPointerCapture?.(e.pointerId);
+        handleDpadPress(dir, 'touch');
+      });
+      const release = () => handleDpadRelease(dir, 'touch');
+      btn.addEventListener('pointerup', release);
+      btn.addEventListener('pointercancel', release);
+      btn.addEventListener('lostpointercapture', release);
+    });
+
+    const btnOpen = document.getElementById('btnOpenDpadModal');
+    const modal = document.getElementById('dpadModal');
+    const form = document.getElementById('dpadForm');
+    if (btnOpen && modal) {
+      btnOpen.addEventListener('click', () => {
+        renderDpadModalForm(structuredClone(state.dpad || DEFAULT_DPAD));
+        modal.classList.remove('hidden');
+      });
+    }
+
+    document.querySelectorAll('[data-dpad-preset]').forEach((pBtn) => {
+      pBtn.addEventListener('click', () => {
+        const preset = pBtn.dataset.dpadPreset;
+        let next = null;
+        if (preset === 'tower_lt') {
+          next = {
+            up:    { type: 'cmd', label: '升降+', cmd: '!ACT:UP#',   repeat: true },
+            down:  { type: 'cmd', label: '升降-', cmd: '!ACT:DOWN#', repeat: true },
+            left:  { type: 'cmd', label: '伸缩-', cmd: '!ACT:IN#',   repeat: true },
+            right: { type: 'cmd', label: '伸缩+', cmd: '!ACT:OUT#',  repeat: true },
+          };
+        } else if (preset === 'tower_gc') {
+          next = {
+            up:    { type: 'cmd', label: '夹紧',  cmd: '!ACT:GRAB#', repeat: false },
+            down:  { type: 'cmd', label: '张爪',  cmd: '!ACT:DROP#', repeat: false },
+            left:  { type: 'cmd', label: '云台L', cmd: '!ACT:GIML#', repeat: true },
+            right: { type: 'cmd', label: '云台R', cmd: '!ACT:GIMR#', repeat: true },
+          };
+        } else if (preset === 'jog') {
+          next = {
+            up:    { type: 'jog', label: '微进', cmd: '!FF#', repeat: true },
+            down:  { type: 'jog', label: '微退', cmd: '!BB#', repeat: true },
+            left:  { type: 'jog', label: '微左', cmd: '!LL#', repeat: true },
+            right: { type: 'jog', label: '微右', cmd: '!RR#', repeat: true },
+          };
+        } else if (preset === 'groups') {
+          const g = state.groups;
+          next = {
+            up:    { type: 'group', label: (g[0]?.name || '组1').slice(0, 4), targetId: g[0]?.id || '', repeat: false },
+            down:  { type: 'group', label: (g[1]?.name || '组2').slice(0, 4), targetId: g[1]?.id || '', repeat: false },
+            left:  { type: 'group', label: (g[2]?.name || '组3').slice(0, 4), targetId: g[2]?.id || '', repeat: false },
+            right: { type: 'group', label: (g[3]?.name || '组4').slice(0, 4), targetId: g[3]?.id || '', repeat: false },
+          };
+        }
+        if (next) renderDpadModalForm(next);
+      });
+    });
+
+    if (form && modal) {
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const nextDpad = {};
+        document.querySelectorAll('#dpadConfigGrid .dpad-cfg-card').forEach((card) => {
+          const dir = card.dataset.cfgDir;
+          const type = card.querySelector('.dpad-inp-type').value;
+          const label = card.querySelector('.dpad-inp-label').value.trim() || dir.toUpperCase();
+          const repeat = card.querySelector('.dpad-inp-repeat').checked;
+          const cmd = card.querySelector('.dpad-inp-cmd').value.trim();
+          const targetId = type === 'action'
+            ? card.querySelector('.dpad-inp-action').value
+            : (type === 'group' ? card.querySelector('.dpad-inp-group').value : '');
+          nextDpad[dir] = { type, label, cmd, targetId, repeat };
+        });
+        state.dpad = nextDpad;
+        saveJson(STORAGE_KEYS.dpad, state.dpad);
+        renderDpadWidget();
+        modal.classList.add('hidden');
+        showToast('十字键绑定已保存并生效 ✚');
+      });
+    }
+  }
+
   /* ==================== 初始化 ==================== */
   function init() {
     applyDemoTelemetryLabels(getDemoById(state.activeDemoId));
@@ -2590,8 +2837,10 @@
     renderSingleActions();
     renderQuickActions();
     renderGroups();
+    renderDpadWidget();
     renderDemoUI();
     bindEvents();
+    bindDpadEvents();
 
     // 顶部多项目 Demo 下拉切换器
     const btnDemoDropdown = document.getElementById('btnDemoDropdown');

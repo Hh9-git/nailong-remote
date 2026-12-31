@@ -18,6 +18,12 @@ window.NAILONG_DEMOS = [
     icon: '🚜',
     desc: '对齐 dvc_hc04.c：全向底盘 + 塔吊升降/伸缩/云台/夹爪点动与复位',
     telemetryLabels: ['G°', 'L mm', 'T mm', 'CH4'],
+    dpad: {
+      up:    { type: 'cmd', label: '升降+', cmd: '!ACT:UP#',   repeat: true },
+      down:  { type: 'cmd', label: '升降-', cmd: '!ACT:DOWN#', repeat: true },
+      left:  { type: 'cmd', label: '伸缩-', cmd: '!ACT:IN#',   repeat: true },
+      right: { type: 'cmd', label: '伸缩+', cmd: '!ACT:OUT#',  repeat: true },
+    },
     settings: {
       protocol: 'hc04',
       blePreset: 'hc04',
@@ -99,6 +105,12 @@ window.NAILONG_DEMOS = [
     icon: '🐕',
     desc: 'ROBOCON 四足机器人步态切换 / 站立趴下 / 越障跳跃与零点标定',
     telemetryLabels: ['步态', '俯仰', '横滚', '电压'],
+    dpad: {
+      up:    { type: 'cmd', label: '起立', cmd: '!DOG:STAND#', repeat: false },
+      down:  { type: 'cmd', label: '趴下', cmd: '!DOG:LIE#',   repeat: false },
+      left:  { type: 'cmd', label: '小跑', cmd: '!DOG:TROT#',  repeat: false },
+      right: { type: 'cmd', label: '跳跃', cmd: '!DOG:JUMP#',  repeat: false },
+    },
     settings: {
       protocol: 'hc04',
       blePreset: 'hc04',
@@ -171,6 +183,12 @@ window.NAILONG_DEMOS = [
     icon: '🏛️',
     desc: 'ROBOCON 2027 女娲补天主赛道全自动 / 半自动机构联调',
     telemetryLabels: ['神石', '机构', '射速', '电压'],
+    dpad: {
+      up:    { type: 'cmd', label: '展开', cmd: '!RC:EXTEND#',  repeat: false },
+      down:  { type: 'cmd', label: '收回', cmd: '!RC:RETRACT#', repeat: false },
+      left:  { type: 'cmd', label: '拾取', cmd: '!RC:PICK#',    repeat: false },
+      right: { type: 'cmd', label: '投放', cmd: '!RC:PLACE#',   repeat: false },
+    },
     settings: {
       protocol: 'hc04',
       blePreset: 'hc04',
@@ -241,6 +259,12 @@ window.NAILONG_DEMOS = [
     icon: '🐉',
     desc: '通用双摇杆与基础动作连招调试模板（原奶龙默认配置）',
     telemetryLabels: ['CH1', 'CH2', 'CH3', 'CH4'],
+    dpad: {
+      up:    { type: 'jog', label: '微进', cmd: '!FF#', repeat: true },
+      down:  { type: 'jog', label: '微退', cmd: '!BB#', repeat: true },
+      left:  { type: 'jog', label: '微左', cmd: '!LL#', repeat: true },
+      right: { type: 'jog', label: '微右', cmd: '!RR#', repeat: true },
+    },
     settings: {
       protocol: 'hc04',
       blePreset: 'hc04',

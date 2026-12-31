@@ -3353,3 +3353,197 @@ body[data-theme="nvwa"] .demo-card-badge {
     padding: 8px 10px;
   }
 }
+
+
+/* ==================== 可视化十字键与自定义绑定弹窗 (v25) ==================== */
+.joy-dpad-row {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px;
+  width: 100%;
+}
+
+.dpad-widget {
+  display: grid;
+  grid-template-columns: repeat(3, 34px);
+  grid-template-rows: repeat(3, 30px);
+  gap: 3px;
+  flex-shrink: 0;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+
+.dpad-up    { grid-column: 2; grid-row: 1; }
+.dpad-left  { grid-column: 1; grid-row: 2; }
+.dpad-center{ grid-column: 2; grid-row: 2; }
+.dpad-right { grid-column: 3; grid-row: 2; }
+.dpad-down  { grid-column: 2; grid-row: 3; }
+
+.dpad-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 1px 2px;
+  border-radius: 7px;
+  border: 1.5px solid var(--border, rgba(15, 23, 42, 0.16));
+  background: var(--card-soft, rgba(15, 23, 42, 0.05));
+  color: var(--ink, #1e293b);
+  cursor: pointer;
+  line-height: 1;
+  transition: transform 0.08s ease, background 0.1s ease, border-color 0.1s ease;
+}
+
+.dpad-btn .dpad-arr {
+  font-size: 7px;
+  opacity: 0.65;
+  line-height: 1;
+}
+
+.dpad-btn .dpad-lbl {
+  font-size: 8.5px;
+  font-weight: 800;
+  max-width: 32px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-top: 1px;
+}
+
+.dpad-btn:active,
+.dpad-btn.pressed {
+  transform: scale(0.92);
+  background: var(--accent, #2563eb);
+  border-color: var(--accent, #2563eb);
+  color: #ffffff;
+}
+
+.dpad-btn.pressed .dpad-arr {
+  opacity: 1;
+}
+
+.dpad-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1.5px dashed var(--border, rgba(15, 23, 42, 0.22));
+  background: transparent;
+  color: var(--muted, #64748b);
+  font-size: 13px;
+  cursor: pointer;
+  padding: 0;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.dpad-center:hover,
+.dpad-center:active {
+  background: var(--accent-soft, rgba(37, 99, 235, 0.14));
+  color: var(--accent, #2563eb);
+  border-color: var(--accent, #2563eb);
+}
+
+.dpad-preset-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.dpad-preset-title {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--muted, #64748b);
+}
+
+.dpad-config-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.dpad-cfg-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border, rgba(15, 23, 42, 0.14));
+  background: var(--card-soft, rgba(15, 23, 42, 0.03));
+}
+
+.dpad-cfg-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--ink, #1e293b);
+}
+
+.dpad-cfg-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.dpad-cfg-card .cute-input {
+  padding: 5px 7px;
+  font-size: 11.5px;
+}
+
+body[data-theme="dark"] .dpad-btn {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(148, 163, 184, 0.24);
+  color: #e2e8f0;
+}
+
+body[data-theme="dark"] .dpad-cfg-card {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(148, 163, 184, 0.2);
+}
+
+body[data-theme="dark"] .dpad-cfg-head {
+  color: #f1f5f9;
+}
+
+body[data-theme="nvwa"] .dpad-btn {
+  background: rgba(232, 185, 79, 0.08);
+  border-color: rgba(232, 185, 79, 0.3);
+  color: #f6efe0;
+}
+
+body[data-theme="nvwa"] .dpad-btn:active,
+body[data-theme="nvwa"] .dpad-btn.pressed {
+  background: #d99b26;
+  border-color: #f5d178;
+  color: #0b1b24;
+}
+
+body[data-theme="nvwa"] .dpad-cfg-card {
+  background: rgba(232, 185, 79, 0.06);
+  border-color: rgba(232, 185, 79, 0.25);
+}
+
+body[data-theme="nvwa"] .dpad-cfg-head {
+  color: #f6efe0;
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+  .dpad-widget {
+    grid-template-columns: repeat(3, 30px);
+    grid-template-rows: repeat(3, 25px);
+    gap: 2px;
+  }
+  .dpad-btn .dpad-lbl {
+    font-size: 7.5px;
+    max-width: 28px;
+  }
+  .dpad-center {
+    font-size: 11px;
+  }
+}
