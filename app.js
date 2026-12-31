@@ -34,8 +34,8 @@
     charUuid: BLE_PRESETS.hc04.char,
     maxMove: 60,
     maxTurn: 30,
-    deadzone: 10,
-    intervalMs: 80,
+    deadzone: 4,
+    intervalMs: 40,
     rightHorizontalOnly: true,
     mascotMode: 'auto',
     theme: 'light',
@@ -512,6 +512,9 @@
     }
 
     if (state.bleWriteChar) {
+      // 防止高频 25~40Hz 摇杆帧并发写入导致 GATT busy 报错（非摇杆关键指令如急停/动作始终放行）
+      if (isJoy && state.bleWriting) return false;
+      state.bleWriting = true;
       try {
         const data = encoder.encode(rawStr);
         if (state.bleWriteChar.properties.writeWithoutResponse) {
@@ -522,9 +525,13 @@
         updateStatusUI();
         return true;
       } catch (err) {
-        addLog('err', `蓝牙发送失败: ${err.message}`);
-        showToast('蓝牙发送失败，请检查连接');
+        if (!isJoy) {
+          addLog('err', `蓝牙发送失败: ${err.message}`);
+          showToast('蓝牙发送失败，请检查连接');
+        }
         return false;
+      } finally {
+        state.bleWriting = false;
       }
     }
     return false;
@@ -952,10 +959,44 @@
     const maxM = state.settings.maxMove * state.speedScale;
     const maxT = state.settings.maxTurn * state.speedScale;
 
+    // 轻度 Expo 精细曲线 (gamma=1.35)：小推幅细腻控速对位，推满仍达 100% 极速
+    const expoVec = (x, y) => {
+      const r = Math.hypot(x, y);
+      if (r <= 1e-4) return [0, 0];
+      const er = Math.pow(Math.min(1, r), 1.35);
+      const scale = er / r;
+      return [x * scale, y * scale];
+    };
+    const [elx, ely] = expoVec(lx, ly);
+    const erx = Math.sign(rx) * Math.pow(Math.min(1, Math.abs(rx)), 1.35);
+
+    const prevVx = state.vx, prevVy = state.vy, prevW = state.w;
     // HC-04 约定：左推为逆时针(+)或右推顺时针(-)，此处 vx=左右/前后 直观映射
-    state.vx = Math.round(ly * maxM);
-    state.vy = Math.round(-lx * maxM);
-    state.w  = Math.round(-rx * maxT);
+    state.vx = Math.round(ely * maxM);
+    state.vy = Math.round(-elx * maxM);
+    state.w  = Math.round(-erx * maxT);
+
+    // 事件驱动零等待直发：起步瞬间、松手急刹瞬间、大幅变速瞬间立刻发包，不等定时器！
+    if (isConnected() && state.unlocked && !state.runningGroupId) {
+      const wasMovingNow = prevVx !== 0 || prevVy !== 0 || prevW !== 0;
+      const isMovingNow = state.vx !== 0 || state.vy !== 0 || state.w !== 0;
+      const delta = Math.abs(state.vx - prevVx) + Math.abs(state.vy - prevVy) + Math.abs(state.w - prevW);
+      const nowMs = performance.now();
+      const minGap = Math.max(20, Math.min(30, state.settings.intervalMs * 0.6));
+      if (!isMovingNow && (wasMovingNow || state.wasMoving)) {
+        state.wasMoving = false;
+        state.lastJoySentMs = nowMs;
+        const stopFrame = state.settings.protocol === 'hc04' ? '!SS#' : 'JOY:0,0,0\n';
+        sendCommand(stopFrame, { isJoy: false, silent: true });
+      } else if (isMovingNow && (!wasMovingNow || (delta >= 6 && nowMs - (state.lastJoySentMs || 0) >= minGap))) {
+        state.wasMoving = true;
+        state.lastJoySentMs = nowMs;
+        const frame = state.settings.protocol === 'hc04'
+          ? encodeHc04Joy(state.vx, state.vy, state.w)
+          : `JOY:${state.vx},${state.vy},${state.w}\n`;
+        sendCommand(frame, { isJoy: true, silent: true });
+      }
+    }
 
     // 更新显示条
     dom.leftReadout.textContent = `VX: ${state.vx} · VY: ${state.vy}`;
@@ -2335,7 +2376,10 @@
         // 若 350ms 内有手指或 PadControl 模拟触屏拖动，避免双源互相覆盖跳变
         const pointerBusy = state.leftJoy.active || state.rightJoy.active || (nowPerf - lastPointerTouchMs < 350);
         if (!pointerBusy) {
-          const dz = Math.max(0.1, state.settings.deadzone / 100);
+          // 桥接模式下 PadControl 已做精确零点与径向死区，网页不再强加 10% 二次死区吃行程
+          const dz = bridgeActive
+            ? Math.max(0.01, state.settings.deadzone / 100)
+            : Math.max(0.08, state.settings.deadzone / 100);
           const ax = (i) => (gp.axes && gp.axes.length > i ? gp.axes[i] : 0);
 
           let lx = ax(0);
@@ -2355,8 +2399,8 @@
           [lx, ly] = remap(lx, ly);
           [rx, ry] = remap(rx, ry);
 
-          // 一阶低通 EMA 平滑滤波（回中时立刻归零，运动时滤除 8-bit 量化抖动）
-          const alpha = 0.45;
+          // 高响应轻滤波（alpha=0.78，大幅降低延迟，松手瞬间直接归零）
+          const alpha = 0.78;
           smoothLx = lx === 0 ? 0 : smoothLx + (lx - smoothLx) * alpha;
           smoothLy = ly === 0 ? 0 : smoothLy + (ly - smoothLy) * alpha;
           smoothRx = rx === 0 ? 0 : smoothRx + (rx - smoothRx) * alpha;
