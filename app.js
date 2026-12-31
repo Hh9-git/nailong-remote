@@ -2727,11 +2727,20 @@
 
   function updateRightTelemetryUI() {
     const demo = getDemoById(state.activeDemoId);
-    const metrics = (demo && Array.isArray(demo.rightMetrics) && demo.rightMetrics.length === 4)
-      ? demo.rightMetrics
+    const metrics = (demo && Array.isArray(demo.rightMetrics) && demo.rightMetrics.length >= 4)
+      ? demo.rightMetrics.slice(0, 5)
       : DEFAULT_RIGHT_METRICS;
-    for (let i = 0; i < 4; i++) {
+    const gridEl = document.getElementById('rightTelemetryGrid');
+    if (gridEl) gridEl.classList.toggle('mech-grid-5', metrics.length === 5);
+
+    for (let i = 0; i < 5; i++) {
+      const boxEl = document.getElementById(`mechKv${i}`);
       const m = metrics[i];
+      if (!m) {
+        if (boxEl) boxEl.classList.add('hidden');
+        continue;
+      }
+      if (boxEl) boxEl.classList.remove('hidden');
       const lblEl = document.getElementById(`rtLbl${i}`);
       const valEl = document.getElementById(`rtVal${i}`);
       if (lblEl) lblEl.textContent = m.label;

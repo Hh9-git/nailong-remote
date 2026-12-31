@@ -4243,3 +4243,28 @@ body[data-theme="nvwa"] .ble-link-pill {
 /* RB / RT 托盘微调键角标配色 (v36) */
 .round-k.k-rb { background: #7c3aed; border-color: #ddd6fe; font-size: 7.5px; padding: 0 3px; }
 .round-k.k-rt { background: #0d9488; border-color: #99f6e4; font-size: 7.5px; padding: 0 3px; }
+
+
+/* ==================== 右栏 5 项机构数据 3+2 紧凑网格（3 角度 + 2 行程） (v37) ==================== */
+.right-mech-grid.mech-grid-5 {
+  grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+}
+
+.right-mech-grid.mech-grid-5 #mechKv0,
+.right-mech-grid.mech-grid-5 #mechKv1,
+.right-mech-grid.mech-grid-5 #mechKv2 {
+  grid-column: span 2;
+}
+
+.right-mech-grid.mech-grid-5 #mechKv3,
+.right-mech-grid.mech-grid-5 #mechKv4 {
+  grid-column: span 3;
+}
+
+.right-mech-grid.mech-grid-5 .mech-kv {
+  padding: 4px 5px;
+}
+
+.right-mech-grid.mech-grid-5 .mech-kv .mv {
+  font-size: 11.5px;
+}

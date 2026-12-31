@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="assets/nl_wave.png" />
   <title>奶龙蓝牙遥控器 · Nailong BLE Controller</title>
-  <link rel="stylesheet" href="style.css?v=36" />
+  <link rel="stylesheet" href="style.css?v=37" />
 </head>
 <body>
   <!-- 顶部状态与导航栏 -->
@@ -211,11 +211,12 @@
                 <span>水平</span>
               </label>
             </div>
-            <div class="right-mech-grid" id="rightTelemetryGrid">
-              <div class="mech-kv"><span class="mk" id="rtLbl0">夹爪</span><span class="mv" id="rtVal0">--°</span></div>
-              <div class="mech-kv"><span class="mk" id="rtLbl1">云台</span><span class="mv" id="rtVal1">--°</span></div>
-              <div class="mech-kv"><span class="mk" id="rtLbl2">升降</span><span class="mv" id="rtVal2">--mm</span></div>
-              <div class="mech-kv"><span class="mk" id="rtLbl3">伸缩</span><span class="mv" id="rtVal3">--mm</span></div>
+            <div class="right-mech-grid mech-grid-5" id="rightTelemetryGrid">
+              <div class="mech-kv" id="mechKv0"><span class="mk" id="rtLbl0">夹爪</span><span class="mv" id="rtVal0">--°</span></div>
+              <div class="mech-kv" id="mechKv1"><span class="mk" id="rtLbl1">云台</span><span class="mv" id="rtVal1">--°</span></div>
+              <div class="mech-kv" id="mechKv2"><span class="mk" id="rtLbl2">托盘</span><span class="mv" id="rtVal2">--°</span></div>
+              <div class="mech-kv" id="mechKv3"><span class="mk" id="rtLbl3">升降</span><span class="mv" id="rtVal3">--mm</span></div>
+              <div class="mech-kv" id="mechKv4"><span class="mk" id="rtLbl4">伸缩</span><span class="mv" id="rtVal4">--mm</span></div>
             </div>
           </div>
           <div class="joy-stage joy-stage-bottom joy-stage-right">
@@ -683,7 +684,7 @@
   <!-- 底部轻提示 Toast -->
   <div class="toast-wrap" id="toastWrap"></div>
 
-  <script src="demos.js?v=36"></script>
-  <script src="app.js?v=36"></script>
+  <script src="demos.js?v=37"></script>
+  <script src="app.js?v=37"></script>
 </body>
 </html>

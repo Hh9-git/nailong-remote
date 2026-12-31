@@ -21,6 +21,7 @@ window.NAILONG_DEMOS = [
     rightMetrics: [
       { label: '夹爪', keys: ['C', 'CLAW', 'CA'], unit: '°' },
       { label: '云台', keys: ['G', 'GIM', 'GIMBAL'], unit: '°' },
+      { label: '托盘', keys: ['P', 'TRAY', 'PLAT'], unit: '°' },
       { label: '升降', keys: ['L', 'LIFT'], unit: 'mm' },
       { label: '伸缩', keys: ['T', 'TELE', 'TELESCOPE'], unit: 'mm' },
     ],
