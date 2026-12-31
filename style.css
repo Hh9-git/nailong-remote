@@ -2517,3 +2517,253 @@ html[data-theme="dark"] .mcu-rx-feed {
   border-color: #334155;
   color: #94A3B8;
 }
+
+/* ==================== 4 主题选择器与女娲补天专属元素 ==================== */
+.theme-switcher-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.nvwa-stones,
+.nvwa-banner-preview {
+  display: none;
+}
+
+.nvwa-banner-preview {
+  margin-top: 8px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 2px solid #1C8E9B;
+  box-shadow: 0 4px 12px rgba(12, 94, 107, 0.2);
+}
+
+.nvwa-banner-preview img {
+  display: block;
+  width: 100%;
+  max-height: 96px;
+  object-fit: cover;
+}
+
+/* ==================== ROBOCON 2027 · 女娲补天主题（青绿国风 × 鎏金机械 × 五彩神石） ==================== */
+html[data-theme="nvwa"] {
+  --bg-cream: #F3F8F6;
+  --bg-dot: #C7E3DF;
+  --card-bg: #FFFDF7;
+  --card-soft: #F2FAF8;
+  --nl-yellow: #E3A024;
+  --nl-yellow-deep: #C98212;
+  --nl-yellow-shadow: #9A5F08;
+  --nl-brown: #0C4B57;
+  --nl-brown-soft: #3D737C;
+  --nl-border: #8CC9C6;
+  --mint: #189A8E;
+  --mint-shadow: #0F6F66;
+  --berry: #E85D4A;
+  --berry-shadow: #B93C2B;
+  --sky: #168494;
+  --sky-shadow: #0D5E6B;
+  --shadow-card: 0 4px 0 rgba(18, 124, 138, 0.22), 0 12px 26px rgba(12, 75, 87, 0.1);
+}
+
+html[data-theme="nvwa"] body {
+  background-color: #EDF6F4;
+  background-image:
+    radial-gradient(circle at 12% 18%, rgba(242, 185, 59, 0.22) 0%, transparent 42%),
+    radial-gradient(circle at 88% 82%, rgba(24, 154, 142, 0.22) 0%, transparent 45%),
+    radial-gradient(circle at 82% 14%, rgba(232, 93, 74, 0.12) 0%, transparent 36%),
+    linear-gradient(135deg, #FBF8EE 0%, #E6F4F1 52%, #D7ECEB 100%);
+  color: #0C4B57;
+}
+
+/* 隐藏奶龙专属立绘，显示女娲补天五彩神石徽章与横幅预览 */
+html[data-theme="nvwa"] .brand-avatar,
+html[data-theme="nvwa"] .mascot-frame,
+html[data-theme="nvwa"] .speech-bubble,
+html[data-theme="nvwa"] .mini-nl,
+html[data-theme="nvwa"] .runner-nl,
+html[data-theme="nvwa"] .nailong-only-card,
+html[data-theme="nvwa"] .knob-paw {
+  display: none !important;
+}
+
+html[data-theme="nvwa"] .nvwa-stones {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #0D5F6D 0%, #178D96 100%);
+  border: 1.5px solid #E8B138;
+  box-shadow: 0 2px 6px rgba(12, 94, 107, 0.25);
+}
+
+html[data-theme="nvwa"] .nvwa-stones .st {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  display: inline-block;
+  box-shadow: 0 0 4px rgba(255, 255, 255, 0.55);
+}
+
+html[data-theme="nvwa"] .nvwa-stones .st-1 { background: #C74BBE; } /* 紫霞石 */
+html[data-theme="nvwa"] .nvwa-stones .st-2 { background: #F6B628; } /* 鎏金石 */
+html[data-theme="nvwa"] .nvwa-stones .st-3 { background: #F06449; } /* 朱砂石 */
+html[data-theme="nvwa"] .nvwa-stones .st-4 { background: #2EC4B6; } /* 碧玉石 */
+html[data-theme="nvwa"] .nvwa-stones .st-5 { background: #5AE09B; } /* 翠青石 */
+
+html[data-theme="nvwa"] .nvwa-tag-txt {
+  font-size: 10px;
+  font-weight: 800;
+  color: #FFF7DF;
+  letter-spacing: 0.4px;
+  margin-left: 2px;
+  white-space: nowrap;
+}
+
+html[data-theme="nvwa"] .nvwa-banner-preview {
+  display: block;
+}
+
+html[data-theme="nvwa"] .topbar {
+  background: linear-gradient(90deg, rgba(12, 82, 94, 0.96) 0%, rgba(18, 118, 130, 0.95) 58%, rgba(14, 92, 104, 0.96) 100%);
+  border-bottom: 3px solid #E5A931;
+  box-shadow: 0 4px 14px rgba(10, 68, 78, 0.28);
+}
+
+html[data-theme="nvwa"] .brand-title {
+  color: #FCE29C;
+}
+
+html[data-theme="nvwa"] .brand-sub {
+  color: #BFE6E3;
+}
+
+html[data-theme="nvwa"] .nav-pills {
+  background: rgba(7, 51, 59, 0.55);
+  border-color: rgba(229, 169, 49, 0.55);
+}
+
+html[data-theme="nvwa"] .nav-pill {
+  color: #D2EFEA;
+}
+
+html[data-theme="nvwa"] .nav-pill.active {
+  background: linear-gradient(135deg, #F4BE37 0%, #DA8F19 100%);
+  color: #FFFFFF;
+  box-shadow: 0 2px 0 #9E6208;
+}
+
+html[data-theme="nvwa"] .topbar .btn-chip {
+  background: rgba(255, 253, 246, 0.14);
+  border-color: rgba(232, 177, 56, 0.55);
+  color: #FFFDF5;
+}
+
+html[data-theme="nvwa"] .topbar .btn-ble {
+  background: linear-gradient(135deg, #F2B530 0%, #D48515 100%);
+  border-color: #FCE39E;
+  color: #FFFFFF;
+}
+
+html[data-theme="nvwa"] .joy-card,
+html[data-theme="nvwa"] .mascot-card,
+html[data-theme="nvwa"] .control-deck,
+html[data-theme="nvwa"] .card-panel,
+html[data-theme="nvwa"] .group-card,
+html[data-theme="nvwa"] .single-act-card,
+html[data-theme="nvwa"] .modal-box {
+  background: rgba(255, 253, 247, 0.94);
+  border-color: #7DC0BE;
+  box-shadow: 0 4px 0 rgba(16, 114, 126, 0.2), 0 10px 22px rgba(12, 75, 87, 0.08);
+}
+
+html[data-theme="nvwa"] #page-drive .mascot-card {
+  padding: 6px 10px;
+  background: linear-gradient(90deg, #FBF8ED 0%, #ECF7F5 100%);
+  border-color: #DFAA38;
+}
+
+html[data-theme="nvwa"] #page-drive .status-pills {
+  flex-direction: row;
+  width: 100%;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 0;
+}
+
+html[data-theme="nvwa"] .joy-badge,
+html[data-theme="nvwa"] .joy-readout,
+html[data-theme="nvwa"] .status-tag,
+html[data-theme="nvwa"] .speed-seg,
+html[data-theme="nvwa"] .plotter-toolbar,
+html[data-theme="nvwa"] .stat-item,
+html[data-theme="nvwa"] .ble-tip-box,
+html[data-theme="nvwa"] .step-pill {
+  background: #EAF6F4;
+  border-color: #8FCAC7;
+  color: #0C4B57;
+}
+
+html[data-theme="nvwa"] .seg-btn.active,
+html[data-theme="nvwa"] .theme-opt.active {
+  background: linear-gradient(135deg, #168E9A 0%, #0D6472 100%);
+  color: #FFFDF6;
+  border-color: #E5A931;
+  box-shadow: 0 2px 0 #08444E;
+}
+
+html[data-theme="nvwa"] .joy-base {
+  background: radial-gradient(circle at 35% 30%, #FFFDF6 0%, #D9EFEA 72%, #A6D7D3 100%);
+  border-color: #147E8C;
+}
+
+html[data-theme="nvwa"] .joy-knob {
+  background: radial-gradient(circle at 32% 28%, #FCE396 0%, #E7A122 72%, #BA740B 100%);
+  border-color: #FFFDF6;
+  box-shadow: 0 3px 0 #8F5605, 0 5px 10px rgba(186, 116, 11, 0.35) !important;
+}
+
+html[data-theme="nvwa"] .joy-knob-peach {
+  background: radial-gradient(circle at 32% 28%, #5FD6CC 0%, #168C98 72%, #0C5F6B 100%);
+  border-color: #FFFDF6;
+  box-shadow: 0 3px 0 #07414A, 0 5px 10px rgba(12, 95, 107, 0.35) !important;
+}
+
+html[data-theme="nvwa"] .joy-knob::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(255, 253, 246, 0.92);
+}
+
+html[data-theme="nvwa"] .quick-act-btn {
+  background: #F6FBF9;
+  border-color: #93CCC8;
+  color: #0C4B57;
+}
+
+html[data-theme="nvwa"] .quick-grp-btn {
+  background: linear-gradient(135deg, rgba(244, 190, 55, 0.2) 0%, rgba(22, 140, 152, 0.16) 100%);
+  border-color: #D8961C;
+  color: #0C4B57;
+}
+
+html[data-theme="nvwa"] .pad-k-grp {
+  background: #0F6D7B;
+  color: #FCE29C;
+}
+
+html[data-theme="nvwa"] .mcu-kv {
+  background: #EEF8F6;
+  border-color: #95CECA;
+}
+
+html[data-theme="nvwa"] .mcu-rx-box .mv {
+  color: #C98212;
+}
+
+html[data-theme="nvwa"] .mcu-rx-feed {
+  background: #0D3C46;
+  border-color: #1B7A88;
+  color: #B8EFEA;
+}

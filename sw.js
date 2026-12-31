@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nailong-remote-pwa-v18';
+const CACHE_NAME = 'nailong-remote-pwa-v19';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -12,7 +12,8 @@ const PRECACHE_URLS = [
   './assets/nl_run.png',
   './assets/nl_wink.png',
   './assets/nl_peace.png',
-  './assets/nl_burger.png'
+  './assets/nl_burger.png',
+  './assets/rc2027_nvwa_banner.jpg'
 ];
 
 self.addEventListener('install', (event) => {

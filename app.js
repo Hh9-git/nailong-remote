@@ -1209,20 +1209,22 @@
       .replace(/"/g, '&quot;');
   }
 
-  /* ==================== 主题切换（浅色 / 深色 / 奶龙） ==================== */
+  /* ==================== 主题切换（浅色 / 深色 / 女娲补天 / 奶龙） ==================== */
   function applyTheme(theme) {
-    const valid = ['light', 'dark', 'nailong'].includes(theme) ? theme : 'light';
+    const valid = ['light', 'dark', 'nvwa', 'nailong'].includes(theme) ? theme : 'light';
     document.documentElement.setAttribute('data-theme', valid);
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
-      meta.setAttribute('content', valid === 'dark' ? '#0B1120' : valid === 'nailong' ? '#FFE066' : '#F1F5F9');
+      const colors = { light: '#F1F5F9', dark: '#0B1120', nvwa: '#0E5D6B', nailong: '#FFE066' };
+      meta.setAttribute('content', colors[valid] || '#F1F5F9');
     }
     document.querySelectorAll('#themeSwitcher .theme-opt').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.themeVal === valid);
     });
     const brandTitle = document.querySelector('.brand-title');
     if (brandTitle) {
-      brandTitle.textContent = valid === 'nailong' ? '奶龙遥控器' : 'BLE 遥控器';
+      const titles = { nailong: '奶龙遥控器', nvwa: 'RC2027 · 女娲补天', light: 'BLE 遥控器', dark: 'BLE 遥控器' };
+      brandTitle.textContent = titles[valid] || 'BLE 遥控器';
     }
   }
 
@@ -2428,7 +2430,7 @@
         state.settings.theme = nextTheme;
         saveJson(STORAGE_KEYS.settings, state.settings);
         applyTheme(nextTheme);
-        const names = { light: '默认浅色', dark: '默认深色', nailong: '奶龙限定主题 🐉' };
+        const names = { light: '默认浅色', dark: '默认深色', nvwa: 'ROBOCON 2027 · 女娲补天 🏛️', nailong: '奶龙限定主题 🐉' };
         showToast(`已切换为：${names[nextTheme] || nextTheme}`);
       });
     });

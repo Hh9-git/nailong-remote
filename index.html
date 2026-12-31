@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="assets/nl_wave.png" />
   <title>奶龙蓝牙遥控器 · Nailong BLE Controller</title>
-  <link rel="stylesheet" href="style.css?v=18" />
+  <link rel="stylesheet" href="style.css?v=19" />
 </head>
 <body>
   <!-- 顶部状态与导航栏 -->
@@ -113,6 +113,10 @@
             </div>
             <div class="status-pills">
               <span class="status-tag tag-state" id="robotStateTag">待连接</span>
+              <span class="nvwa-stones" aria-hidden="true" title="ROBOCON 2027 女娲补天 · 五彩神石">
+                <i class="st st-1"></i><i class="st st-2"></i><i class="st st-3"></i><i class="st st-4"></i><i class="st st-5"></i>
+                <span class="nvwa-tag-txt">RC2027 女娲补天</span>
+              </span>
               <span class="status-tag tag-proto" id="protoTag">HC-04 协议</span>
             </div>
           </div>
@@ -398,11 +402,15 @@
 
           <div class="form-grid">
             <div class="form-field" style="grid-column: 1 / -1;">
-              <label>界面主题风格（默认浅色 / 深色，可选奶龙限定主题）</label>
-              <div class="theme-switcher" id="themeSwitcher">
+              <label>界面主题风格（浅色 / 深色 / ROBOCON 2027 女娲补天 / 奶龙限定）</label>
+              <div class="theme-switcher theme-switcher-4" id="themeSwitcher">
                 <button type="button" class="theme-opt" data-theme-val="light">☀️ 默认浅色</button>
                 <button type="button" class="theme-opt" data-theme-val="dark">🌙 默认深色</button>
+                <button type="button" class="theme-opt" data-theme-val="nvwa">🏛️ 女娲补天</button>
                 <button type="button" class="theme-opt" data-theme-val="nailong">🐉 奶龙主题</button>
+              </div>
+              <div class="nvwa-banner-preview">
+                <img src="assets/rc2027_nvwa_banner.jpg" alt="ROBOCON 2027 女娲补天" />
               </div>
             </div>
 
@@ -586,6 +594,6 @@
   <!-- 底部轻提示 Toast -->
   <div class="toast-wrap" id="toastWrap"></div>
 
-  <script src="app.js?v=18"></script>
+  <script src="app.js?v=19"></script>
 </body>
 </html>
