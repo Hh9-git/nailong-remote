@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="assets/nl_wave.png" />
   <title>奶龙蓝牙遥控器 · Nailong BLE Controller</title>
-  <link rel="stylesheet" href="style.css?v=20" />
+  <link rel="stylesheet" href="style.css?v=21" />
 </head>
 <body>
   <!-- 顶部状态与导航栏 -->
@@ -42,15 +42,27 @@
     </nav>
 
     <div class="top-actions">
-      <span id="gamepadBadge" class="btn-chip hidden" style="background:#DCFCE7;color:#15803D;border-color:#86EFAC;cursor:default;" title="已检测到物理手柄（左摇杆平移 / 右摇杆旋转 / A B X Y 快捷动作 / Menu 解锁 / View 急停）">🎮 手柄直连</span>
-      <button id="btnPwaInstall" class="btn-chip hidden" style="background:#FEF3C7;color:#B45309;border-color:#FCD34D;" title="添加到手机桌面，像原生 App 一样全屏离线启动">📲 装到桌面</button>
-      <button id="btnFullscreen" class="btn-chip btn-fs" title="全屏横屏体验">⛶ 全屏</button>
-      <button id="btnSimToggle" class="btn-chip btn-sim" title="无需真实蓝牙即可体验完整功能">
-        <span class="dot" id="simDot"></span>模拟模式
-      </button>
+      <span id="gamepadBadge" class="btn-chip hidden" style="background:#DCFCE7;color:#15803D;border-color:#86EFAC;cursor:default;" title="已检测到物理手柄">🎮 手柄直连</span>
       <button id="btnBleConnect" class="btn-chip btn-ble">
         <span class="dot" id="bleDot"></span><span id="bleBtnText">连接蓝牙</span>
       </button>
+      <div class="top-menu-wrap">
+        <button id="btnTopMenu" class="btn-chip btn-more" title="更多工具（全屏 / 模拟模式 / 装到桌面 / 快捷换肤）">☰ 更多</button>
+        <div id="topMenuDropdown" class="top-menu-dropdown hidden">
+          <button id="btnFullscreen" class="menu-item">⛶ 全屏横屏</button>
+          <button id="btnSimToggle" class="menu-item">
+            <span class="dot" id="simDot"></span><span>模拟模式</span>
+          </button>
+          <button id="btnPwaInstall" class="menu-item hidden">📲 装到桌面</button>
+          <div class="menu-divider"></div>
+          <div class="menu-theme-row">
+            <button type="button" class="menu-theme-btn" data-quick-theme="light" title="浅色">☀️</button>
+            <button type="button" class="menu-theme-btn" data-quick-theme="dark" title="深色">🌙</button>
+            <button type="button" class="menu-theme-btn" data-quick-theme="nvwa" title="女娲补天">🏛️</button>
+            <button type="button" class="menu-theme-btn" data-quick-theme="nailong" title="奶龙">🐉</button>
+          </div>
+        </div>
+      </div>
     </div>
   </header>
 
@@ -594,6 +606,6 @@
   <!-- 底部轻提示 Toast -->
   <div class="toast-wrap" id="toastWrap"></div>
 
-  <script src="app.js?v=20"></script>
+  <script src="app.js?v=21"></script>
 </body>
 </html>

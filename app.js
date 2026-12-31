@@ -2435,6 +2435,35 @@
       });
     });
 
+    // 顶部「☰ 更多」折叠菜单交互 + 快捷切主题
+    const btnTopMenu = document.getElementById('btnTopMenu');
+    const topMenuDropdown = document.getElementById('topMenuDropdown');
+    if (btnTopMenu && topMenuDropdown) {
+      btnTopMenu.addEventListener('click', (e) => {
+        e.stopPropagation();
+        topMenuDropdown.classList.toggle('hidden');
+      });
+      document.addEventListener('click', (e) => {
+        if (!topMenuDropdown.contains(e.target) && e.target !== btnTopMenu) {
+          topMenuDropdown.classList.add('hidden');
+        }
+      });
+      topMenuDropdown.querySelectorAll('.menu-item').forEach((item) => {
+        item.addEventListener('click', () => topMenuDropdown.classList.add('hidden'));
+      });
+      topMenuDropdown.querySelectorAll('[data-quick-theme]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const t = btn.dataset.quickTheme || 'light';
+          state.settings.theme = t;
+          saveJson(STORAGE_KEYS.settings, state.settings);
+          applyTheme(t);
+          topMenuDropdown.classList.add('hidden');
+          const names = { light: '默认浅色', dark: '默认深色', nvwa: 'ROBOCON 2027 · 女娲补天 🏛️', nailong: '奶龙主题 🐉' };
+          showToast(`已切换为：${names[t] || t}`);
+        });
+      });
+    }
+
     bindPlotterEvents();
     initPwaSupport();
     initHardwareGamepad();
