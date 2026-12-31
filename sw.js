@@ -1,8 +1,9 @@
-const CACHE_NAME = 'nailong-remote-pwa-v23';
+const CACHE_NAME = 'nailong-remote-pwa-v24';
 const PRECACHE_URLS = [
   './',
   './index.html',
   './style.css',
+  './demos.js',
   './app.js',
   './manifest.json',
   './assets/nl_pout.png',

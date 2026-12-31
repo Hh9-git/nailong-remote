@@ -98,17 +98,46 @@
     },
   ];
 
+  /* ==================== 多项目 Demo 工程配置加载 (demos.js) ==================== */
+  const DEMO_CATALOG = (Array.isArray(window.NAILONG_DEMOS) && window.NAILONG_DEMOS.length > 0)
+    ? window.NAILONG_DEMOS
+    : [{
+        id: 'nailong_default',
+        name: '通用 Demo',
+        icon: '🐉',
+        desc: '默认通用遥控配置',
+        telemetryLabels: ['CH1', 'CH2', 'CH3', 'CH4'],
+        settings: DEFAULT_SETTINGS,
+        singleActions: DEFAULT_SINGLE_ACTIONS,
+        groups: DEFAULT_GROUPS,
+      }];
+
+  function getDemoById(id) {
+    return DEMO_CATALOG.find((d) => d.id === id) || DEMO_CATALOG[0];
+  }
+
+  function getDemoDefaultSettings(demo) {
+    return Object.assign({}, DEFAULT_SETTINGS, (demo && demo.settings) ? demo.settings : {});
+  }
+
+  const savedDemoId = (() => {
+    try { return localStorage.getItem('nl_remote_active_demo_v1') || DEMO_CATALOG[0].id; } catch { return DEMO_CATALOG[0].id; }
+  })();
+  const initialDemo = getDemoById(savedDemoId);
+
   const STORAGE_KEYS = {
-    settings: 'nl_remote_settings_v1',
-    actions:  'nl_remote_actions_v1',
-    groups:   'nl_remote_groups_v1',
+    activeDemo: 'nl_remote_active_demo_v1',
+    get settings() { return `nl_remote_demo_${state.activeDemoId}_settings_v1`; },
+    get actions()  { return `nl_remote_demo_${state.activeDemoId}_actions_v1`; },
+    get groups()   { return `nl_remote_demo_${state.activeDemoId}_groups_v1`; },
   };
 
   /* ==================== 全局运行状态 ==================== */
   const state = {
-    settings: loadJson(STORAGE_KEYS.settings, DEFAULT_SETTINGS),
-    singleActions: loadJson(STORAGE_KEYS.actions, DEFAULT_SINGLE_ACTIONS),
-    groups: loadJson(STORAGE_KEYS.groups, DEFAULT_GROUPS),
+    activeDemoId: initialDemo.id,
+    settings: loadJson(`nl_remote_demo_${initialDemo.id}_settings_v1`, getDemoDefaultSettings(initialDemo)),
+    singleActions: loadJson(`nl_remote_demo_${initialDemo.id}_actions_v1`, initialDemo.singleActions || DEFAULT_SINGLE_ACTIONS),
+    groups: loadJson(`nl_remote_demo_${initialDemo.id}_groups_v1`, initialDemo.groups || DEFAULT_GROUPS),
 
     currentPage: 'drive',
     simMode: false,
@@ -1534,12 +1563,13 @@
       .forEach(el => el.addEventListener('input', syncSetting));
 
     dom.btnResetSettings.addEventListener('click', () => {
-      state.settings = structuredClone(DEFAULT_SETTINGS);
+      const demo = getDemoById(state.activeDemoId);
+      state.settings = structuredClone(getDemoDefaultSettings(demo));
       saveJson(STORAGE_KEYS.settings, state.settings);
       renderSettingsUI();
       startJoyLoop();
       updateStatusUI();
-      showToast('参数已恢复默认 🍔');
+      showToast(`已恢复「${demo.name}」默认参数`);
     });
 
     dom.btnExportConfig.addEventListener('click', () => {
@@ -2425,13 +2455,169 @@
     requestAnimationFrame(poll);
   }
 
-  /* ==================== 初始化 ==================== */
-  function init() {
+  /* ==================== 多项目 Demo 切换与管理 ==================== */
+  function applyDemoTelemetryLabels(demo) {
+    const labels = (demo && Array.isArray(demo.telemetryLabels) && demo.telemetryLabels.length === 4)
+      ? demo.telemetryLabels
+      : ['CH1', 'CH2', 'CH3', 'CH4'];
+    for (let i = 0; i < 4; i++) {
+      const kEl = document.getElementById(`mcuK${i}`);
+      const vEl = document.getElementById(`mcuV${i}`);
+      if (kEl) kEl.textContent = labels[i];
+      if (vEl) vEl.textContent = '--';
+    }
+  }
+
+  function renderDemoUI() {
+    const active = getDemoById(state.activeDemoId);
+    const lbl = document.getElementById('demoDropLabel');
+    if (lbl) lbl.textContent = `${active.icon || '📦'} ${active.name}`;
+
+    // 1. 顶部下拉菜单
+    const menu = document.getElementById('demoDropdownMenu');
+    if (menu) {
+      menu.innerHTML = DEMO_CATALOG.map((d) => {
+        const isAct = d.id === active.id;
+        return `
+          <button type="button" class="demo-menu-item${isAct ? ' active' : ''}" data-demo-id="${d.id}" role="menuitem">
+            <span class="demo-menu-ico">${d.icon || '📦'}</span>
+            <span class="demo-menu-info">
+              <span class="demo-menu-name">${escapeHtml(d.name)}</span>
+              <span class="demo-menu-sub">${escapeHtml(d.desc || '')}</span>
+            </span>
+            ${isAct ? '<span class="demo-menu-check">✓</span>' : ''}
+          </button>`;
+      }).join('');
+      menu.querySelectorAll('[data-demo-id]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const nextId = btn.dataset.demoId;
+          menu.classList.remove('open');
+          const dropBtn = document.getElementById('btnDemoDropdown');
+          if (dropBtn) dropBtn.setAttribute('aria-expanded', 'false');
+          if (nextId && nextId !== state.activeDemoId) switchDemo(nextId, false);
+        });
+      });
+    }
+
+    // 2. 设置页 Demo 卡片网格
+    const grid = document.getElementById('demoCardsGrid');
+    if (grid) {
+      grid.innerHTML = DEMO_CATALOG.map((d) => {
+        const isAct = d.id === active.id;
+        const actCount = (d.singleActions || []).length;
+        const grpCount = (d.groups || []).length;
+        const tLabels = (d.telemetryLabels || ['CH1', 'CH2', 'CH3', 'CH4']).join(' / ');
+        return `
+          <div class="demo-card${isAct ? ' active' : ''}" data-demo-card="${d.id}">
+            <div class="demo-card-top">
+              <span class="demo-card-ico">${d.icon || '📦'}</span>
+              <span class="demo-card-name">${escapeHtml(d.name)}</span>
+              ${isAct ? '<span class="demo-card-badge">当前</span>' : ''}
+            </div>
+            <div class="demo-card-desc">${escapeHtml(d.desc || '')}</div>
+            <div class="demo-card-meta">
+              <span>⚡ ${actCount} 动作</span>
+              <span>✨ ${grpCount} 动作组</span>
+              <span>📊 ${escapeHtml(tLabels)}</span>
+            </div>
+          </div>`;
+      }).join('');
+      grid.querySelectorAll('[data-demo-card]').forEach((card) => {
+        card.addEventListener('click', () => {
+          const nextId = card.dataset.demoCard;
+          if (nextId && nextId !== state.activeDemoId) switchDemo(nextId, false);
+        });
+      });
+    }
+  }
+
+  function switchDemo(demoId, silent = false) {
+    const demo = getDemoById(demoId);
+    state.activeDemoId = demo.id;
+    try { localStorage.setItem(STORAGE_KEYS.activeDemo, demo.id); } catch {}
+
+    state.settings = loadJson(STORAGE_KEYS.settings, getDemoDefaultSettings(demo));
+    state.singleActions = loadJson(STORAGE_KEYS.actions, demo.singleActions || DEFAULT_SINGLE_ACTIONS);
+    state.groups = loadJson(STORAGE_KEYS.groups, demo.groups || DEFAULT_GROUPS);
+
+    applyDemoTelemetryLabels(demo);
     renderSettingsUI();
     renderSingleActions();
     renderQuickActions();
     renderGroups();
+    renderDemoUI();
+    startJoyLoop();
+    updateStatusUI();
+
+    if (!silent) {
+      addLog('sys', `已切换调试项目：${demo.icon || ''} ${demo.name} (${demo.id})`);
+      showToast(`已切换项目：${demo.icon || ''} ${demo.name}`);
+    }
+  }
+
+  function resetCurrentDemoToProjectDefault() {
+    const demo = getDemoById(state.activeDemoId);
+    try {
+      localStorage.removeItem(STORAGE_KEYS.settings);
+      localStorage.removeItem(STORAGE_KEYS.actions);
+      localStorage.removeItem(STORAGE_KEYS.groups);
+    } catch {}
+    switchDemo(demo.id, true);
+    showToast(`已将「${demo.name}」同步为 demos.js 工程默认配置`);
+  }
+
+  function exportCurrentDemoAsCode() {
+    const demo = getDemoById(state.activeDemoId);
+    const exportObj = {
+      id: demo.id,
+      name: demo.name,
+      icon: demo.icon || '📦',
+      desc: demo.desc || '',
+      telemetryLabels: demo.telemetryLabels || ['CH1', 'CH2', 'CH3', 'CH4'],
+      settings: state.settings,
+      singleActions: state.singleActions,
+      groups: state.groups,
+    };
+    const snippet = `// 可直接复制到 tools/nailong-remote/demos.js 的 window.NAILONG_DEMOS 数组中\n${JSON.stringify(exportObj, null, 2)},\n`;
+    downloadFile(`demo_${demo.id}.js`, snippet, 'text/javascript');
+    showToast(`已导出 ${demo.name} 的 demos.js 配置片段`);
+  }
+
+  /* ==================== 初始化 ==================== */
+  function init() {
+    applyDemoTelemetryLabels(getDemoById(state.activeDemoId));
+    renderSettingsUI();
+    renderSingleActions();
+    renderQuickActions();
+    renderGroups();
+    renderDemoUI();
     bindEvents();
+
+    // 顶部多项目 Demo 下拉切换器
+    const btnDemoDropdown = document.getElementById('btnDemoDropdown');
+    const demoDropdownMenu = document.getElementById('demoDropdownMenu');
+    if (btnDemoDropdown && demoDropdownMenu) {
+      btnDemoDropdown.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isOpen = demoDropdownMenu.classList.toggle('open');
+        btnDemoDropdown.setAttribute('aria-expanded', String(isOpen));
+      });
+      document.addEventListener('click', (e) => {
+        if (!demoDropdownMenu.contains(e.target) && !btnDemoDropdown.contains(e.target)) {
+          demoDropdownMenu.classList.remove('open');
+          btnDemoDropdown.setAttribute('aria-expanded', 'false');
+        }
+      });
+    }
+
+    const btnDemoSyncDefault = document.getElementById('btnDemoSyncDefault');
+    if (btnDemoSyncDefault) {
+      btnDemoSyncDefault.addEventListener('click', resetCurrentDemoToProjectDefault);
+    }
+    const btnDemoExportCode = document.getElementById('btnDemoExportCode');
+    if (btnDemoExportCode) {
+      btnDemoExportCode.addEventListener('click', exportCurrentDemoAsCode);
+    }
     document.querySelectorAll('#themeSwitcher .theme-opt').forEach((btn) => {
       btn.addEventListener('click', () => {
         const nextTheme = btn.dataset.themeVal || 'light';

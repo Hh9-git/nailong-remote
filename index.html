@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="assets/nl_wave.png" />
   <title>奶龙蓝牙遥控器 · Nailong BLE Controller</title>
-  <link rel="stylesheet" href="style.css?v=23" />
+  <link rel="stylesheet" href="style.css?v=24" />
 </head>
 <body>
   <!-- 顶部状态与导航栏 -->
@@ -44,6 +44,13 @@
           <span class="pill-icon">⚙️</span><span class="pill-label">设置</span>
         </button>
       </nav>
+    </div>
+
+    <div class="demo-dropdown-wrap" id="demoDropdownWrap">
+      <button type="button" id="btnDemoDropdown" class="btn-chip nav-drop-btn demo-drop-btn" aria-haspopup="true" aria-expanded="false" title="切换调试项目 Demo（工程配置文件：demos.js）">
+        <span id="demoDropLabel">🚜 工程车调试</span><span class="drop-caret">▾</span>
+      </button>
+      <div class="demo-dropdown-menu" id="demoDropdownMenu" role="menu" aria-label="项目 Demo 切换"></div>
     </div>
 
     <div class="top-actions">
@@ -404,6 +411,23 @@
     <!-- ==================== 页面 5：设置与奶龙工坊 ==================== -->
     <section id="page-settings" class="page" aria-label="设置与奶龙工坊">
       <div class="settings-layout">
+        <!-- 多项目 Demo 管理（对应工程根目录 demos.js） -->
+        <div class="card-panel">
+          <div class="panel-head">
+            <div class="panel-title-wrap">
+              <div>
+                <h2>📦 多项目 Demo 切换与配置</h2>
+                <p>每个项目独立保存动作按钮、连招组、遥测标签与参数；可直接在工程 <code>demos.js</code> 中修改或新增 Demo</p>
+              </div>
+            </div>
+            <div class="demo-panel-actions">
+              <button type="button" id="btnDemoSyncDefault" class="btn-3d btn-cream btn-sm" title="用工程 demos.js 里的默认配置重置当前项目">🔄 同步工程默认</button>
+              <button type="button" id="btnDemoExportCode" class="btn-3d btn-yellow btn-sm" title="导出当前项目的 demos.js 代码块方便粘贴回工程">📋 导出 demos.js</button>
+            </div>
+          </div>
+          <div class="demo-cards-grid" id="demoCardsGrid"></div>
+        </div>
+
         <!-- 蓝牙与协议设置 -->
         <div class="card-panel">
           <div class="panel-head">
@@ -611,6 +635,7 @@
   <!-- 底部轻提示 Toast -->
   <div class="toast-wrap" id="toastWrap"></div>
 
-  <script src="app.js?v=23"></script>
+  <script src="demos.js?v=24"></script>
+  <script src="app.js?v=24"></script>
 </body>
 </html>
