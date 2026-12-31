@@ -818,6 +818,9 @@
     }
 
     dom.unlockBtnText.textContent = state.unlocked ? '锁定待机' : '解锁出发';
+    const uIco = document.getElementById('unlockIco');
+    if (uIco) uIco.textContent = state.unlocked ? '🔒' : '🔓';
+    if (dom.btnUnlock) dom.btnUnlock.classList.toggle('is-unlocked', state.unlocked);
     dom.protoTag.textContent = state.settings.protocol === 'hc04' ? 'HC-04 协议' : '通用文本协议';
 
     dom.statTxCount.textContent = state.txCount;
