@@ -978,29 +978,29 @@ html, body {
   transform: translateY(2px);
 }
 
-/* ==================== 页面 2：动作指令组模块 ==================== */
+/* ==================== 页面 2：动作指令组模块（紧凑简洁版） ==================== */
 .actions-layout {
   display: grid;
   grid-template-columns: 1fr 1.15fr;
-  gap: 18px;
+  gap: 12px;
   align-items: start;
 }
 
 .single-actions-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 7px;
 }
 
 .action-tile {
-  background: #FFFDF5;
-  border: 2.5px solid var(--nl-border);
-  border-radius: 18px;
-  padding: 12px;
+  background: var(--card-soft);
+  border: 1.5px solid var(--nl-border);
+  border-radius: 12px;
+  padding: 7px 8px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  box-shadow: 0 4px 0 #EED791;
+  gap: 4px;
+  box-shadow: 0 2px 0 rgba(120, 120, 120, 0.14);
   transition: transform 0.12s ease, border-color 0.15s ease;
 }
 
@@ -1012,27 +1012,28 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 4px;
 }
 
 .action-emoji {
-  font-size: 26px;
+  font-size: 16px;
   line-height: 1;
 }
 
 .tile-mini-ops {
   display: flex;
-  gap: 4px;
+  gap: 3px;
 }
 
 .icon-btn {
   border: none;
-  background: #FFF3C8;
+  background: rgba(148, 163, 184, 0.16);
   color: var(--nl-brown-soft);
-  width: 26px;
-  height: 26px;
-  border-radius: 8px;
+  width: 21px;
+  height: 21px;
+  border-radius: 6px;
   cursor: pointer;
-  font-size: 12px;
+  font-size: 10.5px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1040,35 +1041,45 @@ html, body {
 
 .icon-btn:hover {
   background: var(--nl-yellow);
-  color: var(--nl-brown);
+  color: #fff;
 }
 
 .action-name {
-  font-size: 14px;
+  font-size: 12px;
   font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .action-cmd {
   font-family: ui-monospace, Consolas, monospace;
-  font-size: 11.5px;
+  font-size: 10px;
   color: var(--nl-brown-soft);
-  background: #FFF5D4;
-  padding: 3px 7px;
-  border-radius: 7px;
+  background: rgba(148, 163, 184, 0.14);
+  padding: 2px 5px;
+  border-radius: 5px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+.action-tile .btn-3d {
+  padding: 4px 6px;
+  font-size: 11px;
+  border-radius: 8px;
+  box-shadow: 0 2px 0 var(--nl-yellow-shadow);
+}
+
 .group-runner-banner {
   display: flex;
   align-items: center;
-  gap: 12px;
-  background: #FFF3C4;
-  border: 2.5px solid var(--nl-yellow-deep);
-  border-radius: 16px;
-  padding: 10px 14px;
-  margin-bottom: 14px;
+  gap: 8px;
+  background: var(--card-soft);
+  border: 2px solid var(--nl-yellow-deep);
+  border-radius: 12px;
+  padding: 7px 10px;
+  margin-bottom: 10px;
 }
 
 .group-runner-banner.hidden {
@@ -1116,60 +1127,60 @@ html, body {
 }
 
 .groups-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+  gap: 8px;
 }
 
 .group-card {
-  background: #FFFDF5;
-  border: 2.5px solid var(--nl-border);
-  border-radius: 18px;
-  padding: 14px;
-  box-shadow: 0 4px 0 #EED791;
+  background: var(--card-soft);
+  border: 1.5px solid var(--nl-border);
+  border-radius: 12px;
+  padding: 9px 10px;
+  box-shadow: 0 2px 0 rgba(120, 120, 120, 0.14);
 }
 
 .group-card.running {
   border-color: var(--mint);
-  background: #F4FFF9;
+  background: rgba(24, 154, 142, 0.08);
 }
 
 .group-card-head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 10px;
+  gap: 6px;
+  margin-bottom: 6px;
 }
 
 .group-name {
-  font-size: 15px;
+  font-size: 13px;
   font-weight: 800;
 }
 
 .group-desc {
-  font-size: 12px;
+  font-size: 10.5px;
   color: var(--nl-brown-soft);
-  margin-top: 2px;
+  margin-top: 1px;
 }
 
 .group-steps-pills {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 10px;
+  gap: 4px;
+  margin-bottom: 7px;
 }
 
 .step-pill {
-  font-size: 12px;
+  font-size: 10.5px;
   font-weight: 700;
-  background: #FFF4CE;
-  border: 1.5px solid var(--nl-border);
-  padding: 4px 9px;
-  border-radius: 10px;
+  background: rgba(148, 163, 184, 0.14);
+  border: 1px solid var(--nl-border);
+  padding: 2px 6px;
+  border-radius: 7px;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
 }
 
 .step-pill.active-step {
@@ -1179,15 +1190,21 @@ html, body {
 }
 
 .step-delay {
-  font-size: 11px;
-  opacity: 0.75;
+  font-size: 9.5px;
+  opacity: 0.72;
 }
 
 .group-card-foot {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
+}
+
+.group-card-foot .btn-3d {
+  padding: 4px 10px;
+  font-size: 11px;
+  border-radius: 8px;
 }
 
 /* ==================== 页面 3：蓝牙与通信终端 ==================== */
@@ -2000,6 +2017,24 @@ html, body {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 5px;
     margin-top: 5px;
+  }
+
+  /* 横屏手机下动作组页保持左右双栏紧凑排布 */
+  #page-actions .actions-layout {
+    grid-template-columns: 1fr 1.15fr;
+    gap: 10px;
+  }
+  #page-actions .card-panel {
+    padding: 10px;
+    border-radius: 16px;
+  }
+  #page-actions .single-actions-grid {
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+    gap: 6px;
+  }
+  #page-actions .groups-list {
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 6px;
   }
 }
 
