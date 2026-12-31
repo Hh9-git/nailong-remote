@@ -1080,23 +1080,33 @@
       }
     }
 
-    // 2. 底部紧凑条：前 4 个对应实体按键 A/B/X/Y 微调（按下实时高亮 + 支持长按连发），后 2 个放高频辅助（如复位/蜂鸣）
+    // 2. 底部圆形微调键排：前 4 个带 A/B/X/Y 实体键角标（风格与解锁/急停小圆钮统一），后 2 个为高频辅助圆钮
     dom.quickActionBtns.innerHTML = '';
     const quicks = state.singleActions.filter(a => a.quick);
     const rest = state.singleActions.filter(a => !a.quick);
     const list = [...quicks, ...rest].slice(0, 6);
     const keyHints = ['A', 'B', 'X', 'Y'];
+    const keyCls = ['k-a', 'k-b', 'k-x', 'k-y'];
 
     if (list.length === 0) {
       dom.quickActionBtns.innerHTML = '<div class="hint-text">可在「动作组」页添加动作</div>';
     } else {
       list.forEach((act, idx) => {
+        const wrap = document.createElement('div');
+        wrap.className = 'round-act-item';
+
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'quick-act-btn';
+        btn.className = 'btn-3d btn-cream btn-round-act';
+        btn.title = `${act.name} (${act.cmd})`;
         if (idx < 4) btn.dataset.padSlot = String(idx);
-        const kBadge = idx < 4 ? `<kbd class="pad-k">${keyHints[idx]}</kbd>` : '';
-        btn.innerHTML = `${kBadge}<span>${act.icon || '✨'}</span><span class="qa-name">${escapeHtml(act.name)}</span>`;
+        const kBadge = idx < 4 ? `<kbd class="round-k ${keyCls[idx]}">${keyHints[idx]}</kbd>` : '';
+        btn.innerHTML = `<span class="btn-ico">${act.icon || '✨'}</span>${kBadge}`;
+
+        const cap = document.createElement('span');
+        cap.className = 'round-act-cap';
+        cap.textContent = act.name;
+
         if (act.repeat) {
           let tmr = null;
           btn.addEventListener('pointerdown', (e) => {
@@ -1118,7 +1128,10 @@
         } else {
           btn.addEventListener('click', () => triggerSingleAction(act));
         }
-        dom.quickActionBtns.appendChild(btn);
+
+        wrap.appendChild(btn);
+        wrap.appendChild(cap);
+        dom.quickActionBtns.appendChild(wrap);
       });
     }
   }
