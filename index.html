@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="assets/nl_wave.png" />
   <title>奶龙蓝牙遥控器 · Nailong BLE Controller</title>
-  <link rel="stylesheet" href="style.css?v=32" />
+  <link rel="stylesheet" href="style.css?v=33" />
 </head>
 <body>
   <!-- 顶部状态与导航栏 -->
@@ -194,23 +194,22 @@
           </div>
         </div>
 
-        <!-- 右栏：上方通信统计 + 下位机实时回传迷你监视器 + 右下角迷你摇杆指示盘 -->
+        <!-- 右栏：上方精简 4 项实时机构数据（夹爪/云台/升降/伸缩） + 右下角迷你摇杆指示盘 -->
         <div class="joy-card joy-corner-col">
           <div class="corner-info-box">
             <div class="joy-header">
               <span class="joy-badge">RS</span>
               <span class="joy-readout" id="rightReadout">W: 0</span>
-            </div>
-            <div class="corner-kv-grid corner-kv-2">
-              <div class="mcu-kv"><span class="mk">TX/RX</span><span class="mv" id="driveTxRx">0/0</span></div>
-              <div class="mcu-kv mcu-rx-box"><span class="mk">最近 RX</span><span class="mv" id="driveLastRx">--</span></div>
-            </div>
-            <div class="mcu-rx-feed" id="driveRxFeed">等待下位机回传数据...</div>
-            <div class="corner-opt-row">
-              <label class="mini-toggle">
+              <label class="mini-toggle rs-horiz-inline" title="锁定右摇杆仅水平旋转">
                 <input type="checkbox" id="chkRightHorizontalOnly" checked />
-                <span>仅水平旋转</span>
+                <span>水平</span>
               </label>
+            </div>
+            <div class="right-mech-grid" id="rightTelemetryGrid">
+              <div class="mech-kv"><span class="mk" id="rtLbl0">夹爪</span><span class="mv" id="rtVal0">--°</span></div>
+              <div class="mech-kv"><span class="mk" id="rtLbl1">云台</span><span class="mv" id="rtVal1">--°</span></div>
+              <div class="mech-kv"><span class="mk" id="rtLbl2">升降</span><span class="mv" id="rtVal2">--mm</span></div>
+              <div class="mech-kv"><span class="mk" id="rtLbl3">伸缩</span><span class="mv" id="rtVal3">--mm</span></div>
             </div>
           </div>
           <div class="joy-stage joy-stage-bottom joy-stage-right">
@@ -678,7 +677,7 @@
   <!-- 底部轻提示 Toast -->
   <div class="toast-wrap" id="toastWrap"></div>
 
-  <script src="demos.js?v=32"></script>
-  <script src="app.js?v=32"></script>
+  <script src="demos.js?v=33"></script>
+  <script src="app.js?v=33"></script>
 </body>
 </html>

@@ -151,6 +151,7 @@
     singleActions: loadJson(`nl_remote_demo_${initialDemo.id}_actions_v1`, initialDemo.singleActions || DEFAULT_SINGLE_ACTIONS),
     groups: loadJson(`nl_remote_demo_${initialDemo.id}_groups_v1`, initialDemo.groups || DEFAULT_GROUPS),
     dpad: loadJson(`nl_remote_demo_${initialDemo.id}_dpad_v1`, getDemoDefaultDpad(initialDemo)),
+    mechTelemetry: {},
 
     currentPage: 'drive',
     simMode: false,
@@ -475,6 +476,14 @@
     state.rxCount++;
     state.lastRx = text;
     addLog('rx', text);
+    // 提取下位机回传的键值对机构数据（如 "G:12.5 L:140.0 T:5.0#" 或 "C:45.0 G:0.0 L:140.0 T:5.0#"）
+    const kvRegex = /([A-Za-z_][A-Za-z0-9_]*)\s*[:=]\s*(-?\d+(?:\.\d+)?)/g;
+    let m;
+    while ((m = kvRegex.exec(text)) !== null) {
+      const k = m[1].toUpperCase();
+      const v = Number(m[2]);
+      if (Number.isFinite(v)) state.mechTelemetry[k] = v;
+    }
     if (state.plotter.source === 'auto' || state.plotter.source === 'rx') {
       const parsed = parsePlotLine(text);
       if (parsed) pushPlotSample(parsed);
@@ -847,6 +856,7 @@
     if (dH) dH.textContent = state.ops.heading.toFixed(1);
     if (dTr) dTr.textContent = `${state.txCount}/${state.rxCount}`;
     if (dRx) dRx.textContent = state.lastRx || '--';
+    updateRightTelemetryUI();
 
     // 自动把下位机回传的最近 4 个解析通道数值同步到左侧 CH1~CH4 数值格
     const P = state.plotter;
@@ -2657,7 +2667,40 @@
   }
 
   /* ==================== 多项目 Demo 切换与管理 ==================== */
+  const DEFAULT_RIGHT_METRICS = [
+    { label: '夹爪', keys: ['C', 'CLAW', 'CA'], unit: '°' },
+    { label: '云台', keys: ['G', 'GIM', 'GIMBAL'], unit: '°' },
+    { label: '升降', keys: ['L', 'LIFT'], unit: 'mm' },
+    { label: '伸缩', keys: ['T', 'TELE', 'TELESCOPE'], unit: 'mm' },
+  ];
+
+  function updateRightTelemetryUI() {
+    const demo = getDemoById(state.activeDemoId);
+    const metrics = (demo && Array.isArray(demo.rightMetrics) && demo.rightMetrics.length === 4)
+      ? demo.rightMetrics
+      : DEFAULT_RIGHT_METRICS;
+    for (let i = 0; i < 4; i++) {
+      const m = metrics[i];
+      const lblEl = document.getElementById(`rtLbl${i}`);
+      const valEl = document.getElementById(`rtVal${i}`);
+      if (lblEl) lblEl.textContent = m.label;
+      if (valEl) {
+        let found = null;
+        for (const k of (m.keys || [])) {
+          const uk = String(k).toUpperCase();
+          if (Object.prototype.hasOwnProperty.call(state.mechTelemetry, uk)) {
+            found = state.mechTelemetry[uk];
+            break;
+          }
+        }
+        const unit = m.unit || '';
+        valEl.textContent = found !== null ? `${Number(found).toFixed(1)}${unit}` : `--${unit}`;
+      }
+    }
+  }
+
   function applyDemoTelemetryLabels(demo) {
+    state.mechTelemetry = {};
     const labels = (demo && Array.isArray(demo.telemetryLabels) && demo.telemetryLabels.length === 4)
       ? demo.telemetryLabels
       : ['CH1', 'CH2', 'CH3', 'CH4'];
@@ -2667,6 +2710,7 @@
       if (kEl) kEl.textContent = labels[i];
       if (vEl) vEl.textContent = '--';
     }
+    updateRightTelemetryUI();
   }
 
   function renderDemoUI() {

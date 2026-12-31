@@ -4085,3 +4085,85 @@ body[data-theme="nvwa"] .toast {
     font-size: 10.5px !important;
   }
 }
+
+
+/* ==================== 右栏精简 4 项实时机构数据面板 (v33) ==================== */
+.rs-horiz-inline {
+  margin-left: auto;
+  font-size: 10px !important;
+  gap: 3px !important;
+  opacity: 0.85;
+}
+
+.right-mech-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+  margin-top: 6px;
+}
+
+.mech-kv {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 5px 7px;
+  border-radius: 9px;
+  border: 1px solid var(--border, rgba(15, 23, 42, 0.12));
+  background: var(--card-soft, rgba(15, 23, 42, 0.04));
+  min-width: 0;
+}
+
+.mech-kv .mk {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: var(--muted, #64748b);
+  line-height: 1.1;
+}
+
+.mech-kv .mv {
+  font-size: 13px;
+  font-weight: 900;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--ink, #0f172a);
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  margin-top: 1px;
+}
+
+body[data-theme="dark"] .mech-kv {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(148, 163, 184, 0.2);
+}
+
+body[data-theme="dark"] .mech-kv .mv {
+  color: #f8fafc;
+}
+
+body[data-theme="nvwa"] .mech-kv {
+  background: rgba(232, 185, 79, 0.08);
+  border-color: rgba(232, 185, 79, 0.28);
+}
+
+body[data-theme="nvwa"] .mech-kv .mv {
+  color: #f6efe0;
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+  .right-mech-grid {
+    gap: 4px;
+    margin-top: 4px;
+  }
+  .mech-kv {
+    padding: 4px 6px;
+  }
+  .mech-kv .mk {
+    font-size: 9px;
+  }
+  .mech-kv .mv {
+    font-size: 12px;
+  }
+}

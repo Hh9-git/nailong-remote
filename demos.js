@@ -18,6 +18,12 @@ window.NAILONG_DEMOS = [
     icon: '🚜',
     desc: '对齐 dvc_hc04.c：全向底盘 + 塔吊升降/伸缩/云台/夹爪点动与复位',
     telemetryLabels: ['G°', 'L mm', 'T mm', 'CH4'],
+    rightMetrics: [
+      { label: '夹爪', keys: ['C', 'CLAW', 'CA'], unit: '°' },
+      { label: '云台', keys: ['G', 'GIM', 'GIMBAL'], unit: '°' },
+      { label: '升降', keys: ['L', 'LIFT'], unit: 'mm' },
+      { label: '伸缩', keys: ['T', 'TELE', 'TELESCOPE'], unit: 'mm' },
+    ],
     dpad: {
       up:    { type: 'cmd', label: '升降+', cmd: '!ACT:UP#',   repeat: true },
       down:  { type: 'cmd', label: '升降-', cmd: '!ACT:DOWN#', repeat: true },
@@ -105,6 +111,12 @@ window.NAILONG_DEMOS = [
     icon: '🐕',
     desc: 'ROBOCON 四足机器人步态切换 / 站立趴下 / 越障跳跃与零点标定',
     telemetryLabels: ['步态', '俯仰', '横滚', '电压'],
+    rightMetrics: [
+      { label: '步态', keys: ['GAIT', 'MODE', 'M'], unit: '' },
+      { label: '俯仰', keys: ['P', 'PITCH'], unit: '°' },
+      { label: '横滚', keys: ['R', 'ROLL'], unit: '°' },
+      { label: '电压', keys: ['V', 'BAT', 'VOLT'], unit: 'V' },
+    ],
     dpad: {
       up:    { type: 'cmd', label: '起立', cmd: '!DOG:STAND#', repeat: false },
       down:  { type: 'cmd', label: '趴下', cmd: '!DOG:LIE#',   repeat: false },
@@ -183,6 +195,12 @@ window.NAILONG_DEMOS = [
     icon: '🏛️',
     desc: 'ROBOCON 2027 女娲补天主赛道全自动 / 半自动机构联调',
     telemetryLabels: ['神石', '机构', '射速', '电压'],
+    rightMetrics: [
+      { label: '夹爪', keys: ['C', 'CLAW'], unit: '°' },
+      { label: '云台', keys: ['G', 'GIM'], unit: '°' },
+      { label: '升降', keys: ['L', 'LIFT'], unit: 'mm' },
+      { label: '伸缩', keys: ['T', 'TELE'], unit: 'mm' },
+    ],
     dpad: {
       up:    { type: 'cmd', label: '展开', cmd: '!RC:EXTEND#',  repeat: false },
       down:  { type: 'cmd', label: '收回', cmd: '!RC:RETRACT#', repeat: false },
@@ -259,6 +277,12 @@ window.NAILONG_DEMOS = [
     icon: '🐉',
     desc: '通用双摇杆与基础动作连招调试模板（原奶龙默认配置）',
     telemetryLabels: ['CH1', 'CH2', 'CH3', 'CH4'],
+    rightMetrics: [
+      { label: '夹爪', keys: ['C', 'CLAW'], unit: '°' },
+      { label: '云台', keys: ['G', 'GIM'], unit: '°' },
+      { label: '升降', keys: ['L', 'LIFT'], unit: 'mm' },
+      { label: '伸缩', keys: ['T', 'TELE'], unit: 'mm' },
+    ],
     dpad: {
       up:    { type: 'jog', label: '微进', cmd: '!FF#', repeat: true },
       down:  { type: 'jog', label: '微退', cmd: '!BB#', repeat: true },
