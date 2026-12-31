@@ -1158,13 +1158,13 @@
       }
     }
 
-    // 2. 底部圆形微调键排：前 4 个带 A/B/X/Y 实体键角标（风格与解锁/急停小圆钮统一），后 2 个为高频辅助圆钮
+    // 2. 底部圆形微调键排：前 6 个带 A/B/X/Y/RB/RT 实体键角标（风格与解锁/急停小圆钮统一）
     dom.quickActionBtns.innerHTML = '';
     const quicks = state.singleActions.filter(a => a.quick);
     const rest = state.singleActions.filter(a => !a.quick);
     const list = [...quicks, ...rest].slice(0, 6);
-    const keyHints = ['A', 'B', 'X', 'Y'];
-    const keyCls = ['k-a', 'k-b', 'k-x', 'k-y'];
+    const keyHints = ['A', 'B', 'X', 'Y', 'RB', 'RT'];
+    const keyCls = ['k-a', 'k-b', 'k-x', 'k-y', 'k-rb', 'k-rt'];
 
     if (list.length === 0) {
       dom.quickActionBtns.innerHTML = '<div class="hint-text">可在「动作组」页添加动作</div>';
@@ -1177,8 +1177,8 @@
         btn.type = 'button';
         btn.className = 'btn-3d btn-cream btn-round-act';
         btn.title = `${act.name} (${act.cmd})`;
-        if (idx < 4) btn.dataset.padSlot = String(idx);
-        const kBadge = idx < 4 ? `<kbd class="round-k ${keyCls[idx]}">${keyHints[idx]}</kbd>` : '';
+        if (idx < 6) btn.dataset.padSlot = String(idx);
+        const kBadge = idx < 6 ? `<kbd class="round-k ${keyCls[idx]}">${keyHints[idx]}</kbd>` : '';
         btn.innerHTML = `<span class="btn-ico">${act.icon || '✨'}</span>${kBadge}`;
 
         const cap = document.createElement('span');
@@ -2380,18 +2380,15 @@
         if (curKeys.has(kc) && !bridgePrevKeys.has(kc)) fn();
       };
 
-      // LT / RT 按住临时精细 / 冲刺
+      // LT 按住临时精细 40%（RT 已分配给托盘角度微调）
       const ltDown = (Number(msg.lt) || 0) > 0.45 || curKeys.has(104);
       const rtDown = (Number(msg.rt) || 0) > 0.45 || curKeys.has(105);
-      if (ltDown !== (prevButtons.get('bLt') || false) || rtDown !== (prevButtons.get('bRt') || false)) {
-        if (!(prevButtons.get('bLt') || prevButtons.get('bRt')) && (ltDown || rtDown)) {
+      if (ltDown !== (prevButtons.get('bLt') || false)) {
+        if (!(prevButtons.get('bLt') || false) && ltDown) {
           prevButtons.set('bSavedSpeed', state.speedScale);
         }
         prevButtons.set('bLt', ltDown);
-        prevButtons.set('bRt', rtDown);
-        if (ltDown && !rtDown) state.speedScale = 0.4;
-        else if (rtDown && !ltDown) state.speedScale = 1.0;
-        else if (!ltDown && !rtDown) state.speedScale = prevButtons.get('bSavedSpeed') || 0.7;
+        state.speedScale = ltDown ? 0.4 : (prevButtons.get('bSavedSpeed') || 0.7);
         if (window._syncSpeedDropUI) window._syncSpeedDropUI();
         else document.querySelectorAll('.seg-btn').forEach((b) => {
           b.classList.toggle('active', Math.abs(Number(b.dataset.scale) - state.speedScale) < 0.05);
@@ -2399,11 +2396,12 @@
         recalcVelocity();
       }
 
+      // LB(102) 循环切换速度档位（40% → 70% → 100% → 40%）
       const gears = [0.4, 0.7, 1.0];
-      const stepGear = (delta) => {
+      const cycleGear = () => {
         let idx = gears.findIndex((g) => Math.abs(g - state.speedScale) < 0.05);
         if (idx < 0) idx = 1;
-        idx = clamp(idx + delta, 0, gears.length - 1);
+        idx = (idx + 1) % gears.length;
         state.speedScale = gears[idx];
         prevButtons.set('bSavedSpeed', state.speedScale);
         if (window._syncSpeedDropUI) window._syncSpeedDropUI();
@@ -2413,14 +2411,15 @@
         recalcVelocity();
         showToast(`速度档位：${Math.round(state.speedScale * 100)}%`);
       };
-      onKeyEdge(102, () => stepGear(-1));
-      onKeyEdge(103, () => stepGear(1));
+      onKeyEdge(102, cycleGear);
 
-      // A/B/X/Y (96/97/99/100) -> 实体微调按键（支持按住连发 + 圆形按钮同步高亮）
+      // A/B/X/Y/RB/RT (96/97/99/100/103/105+rt) -> 实体微调按键（支持按住连发 + 圆形按钮同步高亮）
+      if (rtDown) curKeys.add(105);
       const quickList = state.singleActions.filter((a) => a.quick);
-      const actionPool = quickList.length ? quickList : state.singleActions;
+      const restList = state.singleActions.filter((a) => !a.quick);
+      const actionPool = [...quickList, ...restList];
       if (!window._abxyBridgeTimers) window._abxyBridgeTimers = {};
-      [96, 97, 99, 100].forEach((kc, slot) => {
+      [96, 97, 99, 100, 103, 105].forEach((kc, slot) => {
         const cur = curKeys.has(kc);
         const was = bridgePrevKeys.has(kc);
         const uiBtn = document.querySelector(`#quickActionBtns [data-pad-slot="${slot}"]`);
@@ -2630,22 +2629,14 @@
           if (cur && !was) fn();
         };
 
-        // LT(6) 按住临时 40% 精细，RT(7) 按住临时 100% 冲刺，松开自动恢复
+        // LT(6) 按住临时 40% 精细，松开自动恢复（RB/RT 分配给托盘角度微调）
         const ltDown = pressed(6);
-        const rtDown = pressed(7);
-        if (ltDown !== (prevButtons.get('ltHeld') || false) || rtDown !== (prevButtons.get('rtHeld') || false)) {
-          if (!(prevButtons.get('ltHeld') || prevButtons.get('rtHeld')) && (ltDown || rtDown)) {
+        if (ltDown !== (prevButtons.get('ltHeld') || false)) {
+          if (!(prevButtons.get('ltHeld') || false) && ltDown) {
             prevButtons.set('savedSpeed', state.speedScale);
           }
           prevButtons.set('ltHeld', ltDown);
-          prevButtons.set('rtHeld', rtDown);
-          if (ltDown && !rtDown) {
-            state.speedScale = 0.4;
-          } else if (rtDown && !ltDown) {
-            state.speedScale = 1.0;
-          } else if (!ltDown && !rtDown) {
-            state.speedScale = prevButtons.get('savedSpeed') || 0.7;
-          }
+          state.speedScale = ltDown ? 0.4 : (prevButtons.get('savedSpeed') || 0.7);
           if (window._syncSpeedDropUI) window._syncSpeedDropUI();
           else document.querySelectorAll('.seg-btn').forEach((b) => {
             b.classList.toggle('active', Math.abs(Number(b.dataset.speed) - state.speedScale) < 0.05);
@@ -2653,12 +2644,12 @@
           recalcVelocity();
         }
 
-        // LB(4) 降档 / RB(5) 升档
+        // LB(4) 循环切档（40% → 70% → 100% → 40%）
         const gears = [0.4, 0.7, 1.0];
-        const stepGear = (delta) => {
+        const cycleGear = () => {
           let idx = gears.findIndex((g) => Math.abs(g - state.speedScale) < 0.05);
           if (idx < 0) idx = 1;
-          idx = clamp(idx + delta, 0, gears.length - 1);
+          idx = (idx + 1) % gears.length;
           state.speedScale = gears[idx];
           prevButtons.set('savedSpeed', state.speedScale);
           if (window._syncSpeedDropUI) window._syncSpeedDropUI();
@@ -2668,14 +2659,14 @@
           recalcVelocity();
           showToast(`速度档位：${Math.round(state.speedScale * 100)}%`);
         };
-        onEdge(4, () => stepGear(-1));
-        onEdge(5, () => stepGear(1));
+        onEdge(4, cycleGear);
 
-        // A(0), B(1), X(2), Y(3) -> 实体微调按键（支持按住连发微调 + 屏幕按键高亮）
+        // A(0), B(1), X(2), Y(3), RB(5), RT(7) -> 实体微调按键（支持按住连发微调 + 屏幕按键高亮）
         const quickList = state.singleActions.filter((a) => a.quick);
-        const actionPool = quickList.length ? quickList : state.singleActions;
+        const restList = state.singleActions.filter((a) => !a.quick);
+        const actionPool = [...quickList, ...restList];
         if (!window._abxyTimers) window._abxyTimers = {};
-        [0, 1, 2, 3].forEach((btnIdx, slot) => {
+        [0, 1, 2, 3, 5, 7].forEach((btnIdx, slot) => {
           const cur = pressed(btnIdx);
           const was = prevButtons.get(btnIdx) || false;
           prevButtons.set(btnIdx, cur);

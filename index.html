@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="assets/nl_wave.png" />
   <title>奶龙蓝牙遥控器 · Nailong BLE Controller</title>
-  <link rel="stylesheet" href="style.css?v=35" />
+  <link rel="stylesheet" href="style.css?v=36" />
 </head>
 <body>
   <!-- 顶部状态与导航栏 -->
@@ -180,8 +180,8 @@
                 <kbd class="round-k">⧉</kbd>
               </button>
               <div class="speed-drop-wrap" id="speedDropWrap">
-                <button type="button" id="btnSpeedDropdown" class="btn-3d btn-cream btn-compact speed-drop-btn" aria-haspopup="true" aria-expanded="false" title="速度档位（手柄 LB/RB 切档，LT/RT 临时精细/冲刺）">
-                  <span id="speedDropLabel">⚡ 70%</span><kbd class="speed-k">LB/RB</kbd><span class="drop-caret">▾</span>
+                <button type="button" id="btnSpeedDropdown" class="btn-3d btn-cream btn-compact speed-drop-btn" aria-haspopup="true" aria-expanded="false" title="速度档位（手柄 LB 循环切档，LT 按住临时精细 40%）">
+                  <span id="speedDropLabel">⚡ 70%</span><kbd class="speed-k">LB</kbd><span class="drop-caret">▾</span>
                 </button>
                 <div class="speed-dropdown-menu" id="speedSegs" role="menu" aria-label="速度档位">
                   <button type="button" class="seg-btn" data-scale="0.4" data-speed="0.4">🐢 慢速 40%</button>
@@ -549,9 +549,9 @@
           <div class="conn-stats" style="margin-bottom:0;">
             <div class="stat-item"><span class="stat-k">左摇杆 / 右摇杆</span><span class="stat-v">底盘平移 XY / 旋转 W（双摇杆同时独立操控）</span></div>
             <div class="stat-item"><span class="stat-k">Menu / View</span><span class="stat-v">解锁出发·锁定 / 一键急停刹车</span></div>
-            <div class="stat-item"><span class="stat-k">LB / RB</span><span class="stat-v">切换速度档位（40% / 70% / 100%）</span></div>
-            <div class="stat-item"><span class="stat-k">LT / RT（按住）</span><span class="stat-v">临时精细 40% / 临时冲刺 100%</span></div>
-            <div class="stat-item"><span class="stat-k">A / B / X / Y</span><span class="stat-v">快捷动作 1 ~ 4（挥手 / 抓取 / 释放 / 比耶）</span></div>
+            <div class="stat-item"><span class="stat-k">LB / LT（按住）</span><span class="stat-v">循环切速度档位（40%/70%/100%）/ 按住临时精细 40%</span></div>
+            <div class="stat-item"><span class="stat-k">RB / RT（按住连发）</span><span class="stat-v">托盘角度微调 +10° / -10°（快捷动作 5 ~ 6）</span></div>
+            <div class="stat-item"><span class="stat-k">A / B / X / Y</span><span class="stat-v">快捷微调动作 1 ~ 4（夹爪闭合 / 打开 / 云台 ±10°）</span></div>
             <div class="stat-item"><span class="stat-k">十字键 ↑ ↓ ← →</span><span class="stat-v">自定义机构微调 / 动作 / 动作组（点左栏十字键中心 ⚙ 配置）</span></div>
           </div>
         </div>
@@ -683,7 +683,7 @@
   <!-- 底部轻提示 Toast -->
   <div class="toast-wrap" id="toastWrap"></div>
 
-  <script src="demos.js?v=35"></script>
-  <script src="app.js?v=35"></script>
+  <script src="demos.js?v=36"></script>
+  <script src="app.js?v=36"></script>
 </body>
 </html>

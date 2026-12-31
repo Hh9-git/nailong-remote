@@ -4238,3 +4238,8 @@ body[data-theme="nvwa"] .ble-link-pill {
     gap: 4px;
   }
 }
+
+
+/* RB / RT 托盘微调键角标配色 (v36) */
+.round-k.k-rb { background: #7c3aed; border-color: #ddd6fe; font-size: 7.5px; padding: 0 3px; }
+.round-k.k-rt { background: #0d9488; border-color: #99f6e4; font-size: 7.5px; padding: 0 3px; }
