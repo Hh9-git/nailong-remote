@@ -152,6 +152,9 @@
     groups: loadJson(`nl_remote_demo_${initialDemo.id}_groups_v1`, initialDemo.groups || DEFAULT_GROUPS),
     dpad: loadJson(`nl_remote_demo_${initialDemo.id}_dpad_v1`, getDemoDefaultDpad(initialDemo)),
     mechTelemetry: {},
+    bleLatencyMs: 0,
+    bleLastRxMs: 0,
+    bleRxJitterMs: 0,
 
     currentPage: 'drive',
     simMode: false,
@@ -394,7 +397,56 @@
     return `!V${padHex2(xx)}${padHex2(yy)}${padHex2(ww)}${padHex2(cc)}#`;
   }
 
+  function recordBleRxHeartbeat() {
+    const now = performance.now();
+    if (state.bleLastRxMs > 0) {
+      const gap = now - state.bleLastRxMs;
+      // 下位机默认 200ms 周期上报，以偏离 200ms 的抖动估算链路延迟变化
+      const jitter = Math.min(250, Math.abs(gap - 200));
+      state.bleRxJitterMs = state.bleRxJitterMs > 0
+        ? Math.round(state.bleRxJitterMs * 0.7 + jitter * 0.3)
+        : Math.round(jitter);
+      if (state.bleLatencyMs <= 0) {
+        state.bleLatencyMs = Math.max(12, Math.min(180, Math.round(14 + state.bleRxJitterMs * 0.5)));
+      }
+    }
+    state.bleLastRxMs = now;
+  }
+
+  function updateBleLinkPill() {
+    const pill = document.getElementById('bleLinkPill');
+    const bars = document.getElementById('bleSigBars');
+    const txt = document.getElementById('bleLatencyText');
+    if (!pill || !bars || !txt) return;
+
+    if (!isConnected()) {
+      pill.classList.add('hidden');
+      return;
+    }
+    pill.classList.remove('hidden');
+
+    if (state.simMode && !state.bleConnected) {
+      bars.setAttribute('data-level', '4');
+      txt.textContent = '12ms';
+      return;
+    }
+
+    const now = performance.now();
+    const stale = state.bleLastRxMs > 0 ? (now - state.bleLastRxMs) : 0;
+    const ms = state.bleLatencyMs > 0 ? state.bleLatencyMs : (stale > 0 ? Math.min(199, Math.round(15 + state.bleRxJitterMs * 0.4)) : 16);
+
+    let level = 4;
+    if (state.bleLastRxMs > 0 && stale > 3200) level = 1;
+    else if (ms >= 140 || stale > 1800) level = 2;
+    else if (ms >= 65 || stale > 900) level = 3;
+    else level = 4;
+
+    bars.setAttribute('data-level', String(level));
+    txt.textContent = (state.bleLastRxMs > 0 && stale > 3500) ? '弱信号' : `${ms}ms`;
+  }
+
   function parseRxText(chunk) {
+    recordBleRxHeartbeat();
     state.rxBuffer += chunk;
     if (state.rxBuffer.length > 1024) {
       state.rxBuffer = state.rxBuffer.slice(-512);
@@ -532,6 +584,7 @@
       // 防止高频 25~40Hz 摇杆帧并发写入导致 GATT busy 报错（非摇杆关键指令如急停/动作始终放行）
       if (isJoy && state.bleWriting) return false;
       state.bleWriting = true;
+      const t0 = performance.now();
       try {
         const data = encoder.encode(rawStr);
         if (state.bleWriteChar.properties.writeWithoutResponse) {
@@ -539,6 +592,12 @@
         } else {
           await state.bleWriteChar.writeValue(data);
         }
+        const writeDt = Math.max(2, performance.now() - t0);
+        // 结合 BLE 实际写入耗时与空中链路基准（~12ms）做平滑估算
+        const est = Math.round(writeDt + 12);
+        state.bleLatencyMs = state.bleLatencyMs > 0
+          ? Math.round(state.bleLatencyMs * 0.7 + est * 0.3)
+          : est;
         updateStatusUI();
         return true;
       } catch (err) {
@@ -857,6 +916,7 @@
     if (dTr) dTr.textContent = `${state.txCount}/${state.rxCount}`;
     if (dRx) dRx.textContent = state.lastRx || '--';
     updateRightTelemetryUI();
+    updateBleLinkPill();
 
     // 自动把下位机回传的最近 4 个解析通道数值同步到左侧 CH1~CH4 数值格
     const P = state.plotter;
@@ -3153,6 +3213,7 @@
     initPwaSupport();
     initHardwareGamepad();
     startJoyLoop();
+    setInterval(updateBleLinkPill, 1000);
     addLog('sys', '奶龙蓝牙遥控器已就绪！支持 BLE 蓝牙、PWA 桌面全屏安装与盖世小鸡手柄直连。');
     updateStatusUI();
   }

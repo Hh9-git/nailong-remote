@@ -4167,3 +4167,74 @@ body[data-theme="nvwa"] .mech-kv .mv {
     font-size: 12px;
   }
 }
+
+
+/* ==================== 顶部蓝牙信号强度与实时延迟指示胶囊 (v34) ==================== */
+.ble-link-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: var(--card-soft, rgba(15, 23, 42, 0.06));
+  border: 1.5px solid var(--border, rgba(15, 23, 42, 0.14));
+  font-size: 11px;
+  font-weight: 800;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--ink, #1e293b);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.ble-link-pill.hidden {
+  display: none !important;
+}
+
+.sig-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 1.5px;
+  height: 11px;
+}
+
+.sig-bars i {
+  display: block;
+  width: 2.5px;
+  border-radius: 1.5px;
+  background: rgba(148, 163, 184, 0.35);
+  transition: background 0.2s ease;
+}
+
+.sig-bars i:nth-child(1) { height: 3.5px; }
+.sig-bars i:nth-child(2) { height: 6px; }
+.sig-bars i:nth-child(3) { height: 8.5px; }
+.sig-bars i:nth-child(4) { height: 11px; }
+
+.sig-bars[data-level="4"] i { background: #10b981; }
+.sig-bars[data-level="3"] i:nth-child(-n+3) { background: #22c55e; }
+.sig-bars[data-level="2"] i:nth-child(-n+2) { background: #f59e0b; }
+.sig-bars[data-level="1"] i:nth-child(1) { background: #ef4444; }
+
+.sig-ms {
+  line-height: 1;
+}
+
+body[data-theme="dark"] .ble-link-pill {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(148, 163, 184, 0.24);
+  color: #e2e8f0;
+}
+
+body[data-theme="nvwa"] .ble-link-pill {
+  background: rgba(232, 185, 79, 0.1);
+  border-color: rgba(232, 185, 79, 0.32);
+  color: #f6efe0;
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+  .ble-link-pill {
+    padding: 3px 7px;
+    font-size: 10px;
+    gap: 4px;
+  }
+}

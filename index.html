@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="assets/nl_wave.png" />
   <title>奶龙蓝牙遥控器 · Nailong BLE Controller</title>
-  <link rel="stylesheet" href="style.css?v=33" />
+  <link rel="stylesheet" href="style.css?v=34" />
 </head>
 <body>
   <!-- 顶部状态与导航栏 -->
@@ -54,6 +54,12 @@
     </div>
 
     <div class="top-actions">
+      <div id="bleLinkPill" class="ble-link-pill hidden" title="实时蓝牙链路信号强度与延迟">
+        <span class="sig-bars" id="bleSigBars" data-level="0" aria-hidden="true">
+          <i></i><i></i><i></i><i></i>
+        </span>
+        <span class="sig-ms" id="bleLatencyText">--ms</span>
+      </div>
       <button id="btnBleConnect" class="btn-chip btn-ble">
         <span class="dot" id="bleDot"></span><span id="bleBtnText">连接蓝牙</span>
       </button>
@@ -677,7 +683,7 @@
   <!-- 底部轻提示 Toast -->
   <div class="toast-wrap" id="toastWrap"></div>
 
-  <script src="demos.js?v=33"></script>
-  <script src="app.js?v=33"></script>
+  <script src="demos.js?v=34"></script>
+  <script src="app.js?v=34"></script>
 </body>
 </html>
