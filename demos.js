@@ -17,7 +17,7 @@ window.NAILONG_DEMOS = [
     name: '工训工程车',
     icon: '🚜',
     desc: '对齐 dvc_hc04.c：全向底盘 + 塔吊升降/伸缩/云台/夹爪点动与复位',
-    telemetryLabels: ['G°', 'L mm', 'T mm', 'CH4'],
+    telemetryLabels: ['C°', 'G°', 'L mm', 'T mm'],
     rightMetrics: [
       { label: '夹爪', keys: ['C', 'CLAW', 'CA'], unit: '°' },
       { label: '云台', keys: ['G', 'GIM', 'GIMBAL'], unit: '°' },

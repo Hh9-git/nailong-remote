@@ -2918,7 +2918,7 @@
         showToast('请先连接蓝牙或开启模拟模式');
         return;
       }
-      sendRaw(cmd, true);
+      sendCommand(cmd);
     }
   }
 
@@ -2959,7 +2959,7 @@
     }
     const cfg = (state.dpad && state.dpad[dir]) ? state.dpad[dir] : null;
     if (cfg && cfg.type === 'jog' && isConnected()) {
-      sendRaw('!SS#', true);
+      sendCommand('!SS#');
     }
   }
 
