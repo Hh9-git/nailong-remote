@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="assets/nl_wave.png" />
   <title>奶龙蓝牙遥控器 · Nailong BLE Controller</title>
-  <link rel="stylesheet" href="style.css?v=22" />
+  <link rel="stylesheet" href="style.css?v=23" />
 </head>
 <body>
   <!-- 顶部状态与导航栏 -->
@@ -47,13 +47,13 @@
     </div>
 
     <div class="top-actions">
-      <span id="gamepadBadge" class="btn-chip hidden" style="background:#DCFCE7;color:#15803D;border-color:#86EFAC;cursor:default;" title="已检测到物理手柄">🎮 手柄直连</span>
       <button id="btnBleConnect" class="btn-chip btn-ble">
         <span class="dot" id="bleDot"></span><span id="bleBtnText">连接蓝牙</span>
       </button>
       <div class="top-menu-wrap">
         <button id="btnTopMenu" class="btn-chip btn-more" title="更多工具（全屏 / 模拟模式 / 装到桌面 / 快捷换肤）">☰ 更多</button>
         <div id="topMenuDropdown" class="top-menu-dropdown hidden">
+          <div id="gamepadBadge" class="menu-status hidden" title="手柄直连状态">🎮 手柄未连接</div>
           <button id="btnFullscreen" class="menu-item">⛶ 全屏横屏</button>
           <button id="btnSimToggle" class="menu-item">
             <span class="dot" id="simDot"></span><span>模拟模式</span>
@@ -611,6 +611,6 @@
   <!-- 底部轻提示 Toast -->
   <div class="toast-wrap" id="toastWrap"></div>
 
-  <script src="app.js?v=22"></script>
+  <script src="app.js?v=23"></script>
 </body>
 </html>
