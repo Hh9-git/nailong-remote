@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="assets/nl_wave.png" />
   <title>奶龙蓝牙遥控器 · Nailong BLE Controller</title>
-  <link rel="stylesheet" href="style.css?v=38" />
+  <link rel="stylesheet" href="style.css?v=39" />
 </head>
 <body>
   <!-- 顶部状态与导航栏 -->
@@ -89,6 +89,18 @@
 
     <!-- ==================== 页面 1：双摇杆驾驶舱 ==================== -->
     <section id="page-drive" class="page active" aria-label="双摇杆遥控主页">
+      <!-- RC2027 BR 建筑机器人专属赛场合规与状态顶栏（仅在 rc2027_br 布局下显示） -->
+      <div class="br-tactical-bar" id="brTacticalBar">
+        <button type="button" class="br-pill br-side-red" id="brSideBtn" title="切换红/蓝半场镜像坐标与塔顶目标色">🔴 红方</button>
+        <button type="button" class="br-pill br-mode-debug" id="brModeBtn" title="切换「调车全控态」与「比赛全自动监督态(规则11.3)」">🛠️ 调车全控</button>
+        <button type="button" class="br-pill br-timer-pill" id="brTimerBtn" title="点击开始/暂停 3 分钟比赛倒计时（双击重置，最后 5s 告警松爪防规则 4.6.3）">⏱ 03:00</button>
+        <button type="button" class="br-pill br-pen-pill" id="brPenaltyBtn" title="规则 5.3.3 强制重试回区 15 秒罚时读秒">⏳ 15s罚时</button>
+        <span class="br-pill br-law-pill" id="brLawPill" title="规则 3.6.1 保护法则：至少 2 座全塔且至少 1 座位于公共区(L1公共/L2)才可拿五色石">🛡️ 保护法则 0/2 · 🔒五色石</span>
+        <button type="button" class="br-pill br-cargo-pill" id="brCargoPill" title="规则 3.4.4/3.6.4：最多带 2 块塔件；持五色石时严禁带其它物品或做其它得分动作（点击切换校准）">📦 载荷 0/2</button>
+        <span class="br-pill br-score-pill" id="brScorePill" title="依据附录2记分表实时估算当前建塔与五色石得分">🏆 0分</span>
+        <button type="button" class="br-pill br-autostart-btn" id="brAutoStartBtn" title="下发当前战术队列并启动 BR 全自动状态机">🚀 自动发车</button>
+      </div>
+
       <div class="drive-grid">
         <!-- 左栏：上方下位机位姿 + 自定义传感器数值槽 + 左下角迷你摇杆指示盘 -->
         <div class="joy-card joy-corner-col">
@@ -107,6 +119,20 @@
               <div class="mcu-kv"><span class="mk" id="mcuK1">CH2</span><span class="mv" id="mcuV1">--</span></div>
               <div class="mcu-kv"><span class="mk" id="mcuK2">CH3</span><span class="mv" id="mcuV2">--</span></div>
               <div class="mcu-kv"><span class="mk" id="mcuK3">CH4</span><span class="mv" id="mcuV3">--</span></div>
+            </div>
+            <!-- RC2027 BR 专属：起点/重试重定位 + 跨层爬升面板 -->
+            <div class="br-left-routes" id="brLeftRoutes">
+              <div class="br-mini-row">
+                <button type="button" class="br-mini-btn active" data-br-origin="G1" title="地面启动区 1 (!BR:ORIGIN:G1#)">起点1</button>
+                <button type="button" class="br-mini-btn" data-br-origin="G2" title="地面启动区 2 (!BR:ORIGIN:G2#)">起点2</button>
+                <button type="button" class="br-mini-btn br-l1r" data-br-origin="L1R" title="规则 5.3.1：曾进过 L1 后可直接从 L1 重试区重启 (!BR:ORIGIN:L1R#)">L1重试</button>
+              </div>
+              <div class="br-mini-row">
+                <button type="button" class="br-mini-btn" data-br-climb="!BR:CLIMB:RAMP#" title="坡道(3500×600mm)爬上 L1">坡道L1</button>
+                <button type="button" class="br-mini-btn" data-br-climb="!BR:CLIMB:STAIR1#" title="三级阶梯(3×150mm)爬上 L1">阶梯L1</button>
+                <button type="button" class="br-mini-btn br-l2c" data-br-climb="!BR:CLIMB:L2#" title="规则 3.5.4：放 L2 塔顶前必须完全上到 L2 (+300mm)">上L2</button>
+                <button type="button" class="br-mini-btn" data-br-climb="!BR:CLIMB:BACK_L1#" title="从 L2 退回 L1（禁止下地面防规则 4.3.2 犯规）">回L1</button>
+              </div>
             </div>
           </div>
           <div class="joy-stage joy-stage-bottom joy-stage-left joy-dpad-row">
@@ -140,6 +166,15 @@
 
         <!-- 中间奶龙控制台 -->
         <div class="center-console">
+          <!-- RC2027 BR 专属：华科风格 3×4 全流程圆形动作矩阵（接料 / 建塔 / 翻顶夺塔 / 五色石） -->
+          <div class="br-matrix-card" id="brMatrixCard">
+            <div class="br-matrix-head">
+              <span class="br-target-tag" id="brCurrentTargetTag">📍 目标：L1公北</span>
+              <span class="br-lock-hint hidden" id="brAutoLockHint">🔒 比赛全自动运行中（手动已锁·仅急停/终场脱爪可用）</span>
+            </div>
+            <div class="br-matrix-grid" id="brMatrixGrid"></div>
+          </div>
+
           <div class="mascot-card" id="mascotCard" title="戳戳奶龙互动一下！">
             <div class="speech-bubble" id="speechBubble">主人，连上蓝牙或开模拟模式一起玩吧~</div>
             <div class="mascot-frame" id="mascotFrame">
@@ -217,6 +252,18 @@
               <div class="mech-kv" id="mechKv2"><span class="mk" id="rtLbl2">托盘</span><span class="mv" id="rtVal2">--°</span></div>
               <div class="mech-kv" id="mechKv3"><span class="mk" id="rtLbl3">升降</span><span class="mv" id="rtVal3">--mm</span></div>
               <div class="mech-kv" id="mechKv4"><span class="mk" id="rtLbl4">伸缩</span><span class="mv" id="rtVal4">--mm</span></div>
+            </div>
+
+            <!-- RC2027 BR 专属：图4 L1/L2 场地拓扑选点与战术队列九宫格 -->
+            <div class="br-field-panel" id="brFieldPanel">
+              <div class="br-field-top">
+                <button type="button" class="br-spot-aux" data-br-spot="TF" title="L1 传递区 (1000×1000mm)">📦 传递区</button>
+                <button type="button" class="br-spot-aux" data-br-spot="R1" title="L1 重试区 (700×700mm)">🔄 L1重试</button>
+                <button type="button" class="br-spot-op" id="brCycleSpotStateBtn" title="手动校准当前选中建塔处的层数状态（空→基→基+中→我方全塔→对方全塔）">塔态+1</button>
+                <button type="button" class="br-spot-op" id="brClearQueueBtn" title="清空战术队列">清队列</button>
+              </div>
+              <div class="br-map-board" id="brMapBoard"></div>
+              <div class="br-queue-bar" id="brQueueBar">队列：点击上方建塔处编排或导航</div>
             </div>
           </div>
           <div class="joy-stage joy-stage-bottom joy-stage-right">
@@ -684,7 +731,7 @@
   <!-- 底部轻提示 Toast -->
   <div class="toast-wrap" id="toastWrap"></div>
 
-  <script src="demos.js?v=38"></script>
-  <script src="app.js?v=38"></script>
+  <script src="demos.js?v=39"></script>
+  <script src="app.js?v=39"></script>
 </body>
 </html>

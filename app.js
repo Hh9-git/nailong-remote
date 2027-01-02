@@ -1019,6 +1019,10 @@
   const resetRightJoy = setupJoystick(dom.rightJoyBase, dom.rightJoyKnob, state.rightJoy, true);
 
   function recalcVelocity() {
+    if (typeof isBrManualLocked === 'function' && isBrManualLocked()) {
+      state.vx = 0; state.vy = 0; state.w = 0;
+      return;
+    }
     let lx = state.leftJoy.x;
     let ly = state.leftJoy.y;
     let rx = state.rightJoy.x;
@@ -1245,6 +1249,10 @@
   }
 
   async function triggerSingleAction(act) {
+    if (typeof isBrManualLocked === 'function' && isBrManualLocked()) {
+      showToast('🔒 比赛全自动运行中，手动按键已锁定（仅急停/松爪可用）');
+      return;
+    }
     const ok = await sendCommand(act.cmd);
     if (ok) {
       triggerTempMood(act.mood || 'wink', `执行「${act.name}」成功！`, 1800);
@@ -2847,6 +2855,7 @@
     state.dpad = loadJson(STORAGE_KEYS.dpad, getDemoDefaultDpad(demo));
 
     applyDemoTelemetryLabels(demo);
+    syncBrLayout(demo);
     renderSettingsUI();
     renderSingleActions();
     renderQuickActions();
@@ -2903,6 +2912,10 @@
   const dpadActiveSources = { up: new Set(), down: new Set(), left: new Set(), right: new Set() };
 
   function fireDpadOnce(dir) {
+    if (typeof isBrManualLocked === 'function' && isBrManualLocked()) {
+      showToast('🔒 比赛全自动运行中，十字键微调已锁定');
+      return;
+    }
     const cfg = (state.dpad && state.dpad[dir]) ? state.dpad[dir] : null;
     if (!cfg) return;
     if (cfg.type === 'action') {
@@ -3210,12 +3223,543 @@
     }
 
     bindPlotterEvents();
+    initBrCockpit();
+    syncBrLayout(getDemoById(state.activeDemoId));
     initPwaSupport();
     initHardwareGamepad();
     startJoyLoop();
     setInterval(updateBleLinkPill, 1000);
     addLog('sys', '奶龙蓝牙遥控器已就绪！支持 BLE 蓝牙、PWA 桌面全屏安装与盖世小鸡手柄直连。');
     updateStatusUI();
+  }
+
+  /* ==================== RC2027 女娲补天 · BR 建筑机器人专属驾驶舱引擎 (v39) ==================== */
+  const BR_SPOTS_DEF = [
+    { id: 'O_N',   name: 'L1专北', kind: 'l1_own', row: 1, col: 1 },
+    { id: 'P_N',   name: 'L1公北', kind: 'l1_pub', row: 1, col: 2 },
+    { id: 'L2_NW', name: 'L2西北', kind: 'l2',     row: 1, col: 3 },
+    { id: 'L2_NE', name: 'L2东北', kind: 'l2',     row: 1, col: 4 },
+    { id: 'TF',    name: '📦传递区', kind: 'aux',  row: 2, col: 1 },
+    { id: 'PED',   name: '★中央基座', kind: 'ped', row: 2, col: 2, span: 2 },
+    { id: 'R1',    name: '🔄L1重试', kind: 'aux',  row: 2, col: 4 },
+    { id: 'O_S',   name: 'L1专南', kind: 'l1_own', row: 3, col: 1 },
+    { id: 'P_S',   name: 'L1公南', kind: 'l1_pub', row: 3, col: 2 },
+    { id: 'L2_SW', name: 'L2西南', kind: 'l2',     row: 3, col: 3 },
+    { id: 'L2_SE', name: 'L2东南', kind: 'l2',     row: 3, col: 4 },
+  ];
+  // 建塔处状态: 0=空, 1=基, 2=基+中, 3=我方全塔, 4=对方全塔; 中央基座: 0=空, 1=五色石已放
+  const TOWER_ST_LABELS = ['空', '1层·基', '2层·半塔', '★我方全塔', '⚠对方全塔'];
+
+  state.br = {
+    side: 'red',            // 'red' | 'blue'
+    mode: 'debug',          // 'debug' (调车全控) | 'match' (比赛全自动监督)
+    autoRunning: false,     // 比赛态下是否已发车运行
+    origin: 'G1',           // 'G1' | 'G2' | 'L1R'
+    onL2: false,
+    selectedSpot: 'P_N',
+    slots: 0,               // 0..2 随车方块数（规则 3.4.4 上限 2）
+    holdingStone: false,    // 规则 3.6.4 持有五色石独占锁
+    lawPermanentlyMet: false, // 规则 3.6.2 一旦满足保护法则永久保留
+    spotStates: {},         // spotId -> 0..4
+    queue: [],              // 战术队列 spotId[]
+    timerSec: 180,
+    timerRunning: false,
+    timerHandle: null,
+    penaltySec: 0,
+    penaltyHandle: null,
+  };
+
+  function isBrManualLocked() {
+    const demo = getDemoById(state.activeDemoId);
+    return !!(demo && demo.layout === 'rc2027_br' && state.br.mode === 'match' && state.br.autoRunning);
+  }
+
+  function syncBrLayout(demo) {
+    const layout = (demo && demo.layout) ? demo.layout : '';
+    if (layout) document.body.setAttribute('data-demo-layout', layout);
+    else document.body.removeAttribute('data-demo-layout');
+    if (layout === 'rc2027_br') {
+      renderBrAll();
+    }
+  }
+
+  function calcBrLawAndScore() {
+    let totalOurFull = 0;
+    let pubOurFull = 0;
+    let score = 0;
+    BR_SPOTS_DEF.forEach((sp) => {
+      const st = state.br.spotStates[sp.id] || 0;
+      if (sp.kind === 'ped') {
+        if (st === 1) score += 255; // 附录2第10项：五色石放中央基座 255 分
+        return;
+      }
+      if (sp.kind === 'aux') return;
+      const isL2 = sp.kind === 'l2';
+      // 附录2记分表：L1 基15 + 中25 + 顶40 = 80；L2 基25 + 中45 + 顶80 = 150
+      if (st >= 1) score += isL2 ? 25 : 15;
+      if (st >= 2) score += isL2 ? 45 : 25;
+      if (st === 3) {
+        score += isL2 ? 80 : 40;
+        totalOurFull++;
+        if (sp.kind === 'l1_pub' || sp.kind === 'l2') pubOurFull++;
+      }
+    });
+    if (totalOurFull >= 2 && pubOurFull >= 1) {
+      state.br.lawPermanentlyMet = true;
+    }
+    const lawUnlocked = state.br.lawPermanentlyMet || (totalOurFull >= 2 && pubOurFull >= 1);
+    return { totalOurFull, pubOurFull, lawUnlocked, score };
+  }
+
+  function renderBrTopBar() {
+    const sideBtn = document.getElementById('brSideBtn');
+    if (sideBtn) {
+      const isRed = state.br.side === 'red';
+      sideBtn.textContent = isRed ? '🔴 红方' : '🔵 蓝方';
+      sideBtn.className = `br-pill ${isRed ? 'br-side-red' : 'br-side-blue'}`;
+    }
+
+    const modeBtn = document.getElementById('brModeBtn');
+    if (modeBtn) {
+      const isMatch = state.br.mode === 'match';
+      modeBtn.textContent = isMatch ? '🏆 比赛监督' : '🛠️ 调车全控';
+      modeBtn.className = `br-pill ${isMatch ? 'br-mode-match' : 'br-mode-debug'}`;
+    }
+
+    const timerBtn = document.getElementById('brTimerBtn');
+    if (timerBtn) {
+      const m = String(Math.floor(state.br.timerSec / 60)).padStart(2, '0');
+      const s = String(state.br.timerSec % 60).padStart(2, '0');
+      timerBtn.textContent = state.br.timerSec <= 5 && state.br.timerSec > 0
+        ? `🚨 ${s}s 快脱爪!`
+        : `⏱ ${m}:${s}`;
+      timerBtn.classList.toggle('br-timer-warn', state.br.timerSec <= 15 && state.br.timerSec > 5);
+      timerBtn.classList.toggle('br-timer-danger', state.br.timerSec <= 5 && state.br.timerSec > 0);
+    }
+
+    const penBtn = document.getElementById('brPenaltyBtn');
+    if (penBtn) {
+      penBtn.textContent = state.br.penaltySec > 0 ? `⏳ 罚时 ${state.br.penaltySec}s` : '⏳ 15s罚时';
+      penBtn.classList.toggle('br-timer-warn', state.br.penaltySec > 0);
+    }
+
+    const { totalOurFull, lawUnlocked, score } = calcBrLawAndScore();
+    const lawPill = document.getElementById('brLawPill');
+    if (lawPill) {
+      lawPill.textContent = lawUnlocked
+        ? `🛡️ 保护法则已满足 · ★五色石解锁`
+        : `🛡️ 保护法则 ${totalOurFull}/2塔 · 🔒五色石`;
+      lawPill.classList.toggle('br-law-unlocked', lawUnlocked);
+    }
+
+    const cargoPill = document.getElementById('brCargoPill');
+    if (cargoPill) {
+      cargoPill.textContent = state.br.holdingStone
+        ? '🔮 五色石独占中'
+        : `📦 载荷 ${state.br.slots}/2`;
+      cargoPill.classList.toggle('br-cargo-stone', state.br.holdingStone);
+    }
+
+    const scorePill = document.getElementById('brScorePill');
+    if (scorePill) scorePill.textContent = `🏆 ${score}分`;
+
+    const autoBtn = document.getElementById('brAutoStartBtn');
+    if (autoBtn) {
+      autoBtn.textContent = state.br.autoRunning ? '⏹ 退出自动' : '🚀 自动发车';
+      autoBtn.classList.toggle('running', state.br.autoRunning);
+    }
+
+    const lockHint = document.getElementById('brAutoLockHint');
+    if (lockHint) lockHint.classList.toggle('hidden', !isBrManualLocked());
+
+    // 更新左栏随车状态回显
+    const v0 = document.getElementById('mcuV0');
+    const v1 = document.getElementById('mcuV1');
+    if (v0 && getDemoById(state.activeDemoId)?.layout === 'rc2027_br') {
+      v0.textContent = state.br.holdingStone ? '五色石' : `${state.br.slots}/2`;
+    }
+    if (v1 && getDemoById(state.activeDemoId)?.layout === 'rc2027_br') {
+      v1.textContent = state.br.onL2 ? 'L2层' : 'L1层';
+    }
+  }
+
+  function renderBrMatrix() {
+    const grid = document.getElementById('brMatrixGrid');
+    if (!grid) return;
+    const demo = getDemoById(state.activeDemoId);
+    const items = (demo && Array.isArray(demo.brMatrix)) ? demo.brMatrix : [];
+    const locked = isBrManualLocked();
+    const { lawUnlocked } = calcBrLawAndScore();
+
+    const spObj = BR_SPOTS_DEF.find((x) => x.id === state.br.selectedSpot);
+    const targetTag = document.getElementById('brCurrentTargetTag');
+    if (targetTag) {
+      targetTag.textContent = `📍 目标：${spObj ? spObj.name : state.br.selectedSpot}${state.br.onL2 ? ' · 车在L2' : ''}`;
+    }
+
+    grid.innerHTML = items.map((item) => {
+      // 比赛自动运行态下仅放行「松爪全收 (safe)」动作（配合终场防 4.6.3 违规）
+      const itemLocked = locked && item.cat !== 'safe';
+      // 规则 3.6.4：持有五色石期间，除放中央基座与松爪全收外其余建塔/接料灰显防呆
+      const stoneBlocked = state.br.holdingStone && !item.placeStone && !item.clearHold;
+      const cls = [
+        'br-m-btn',
+        `cat-${item.cat || 'norm'}`,
+        (itemLocked || stoneBlocked) ? 'locked-disabled' : '',
+      ].filter(Boolean).join(' ');
+      return `
+        <button type="button" class="${cls}" data-brm-id="${item.id}" title="${escapeHtml(item.cmd)}">
+          <span class="bm-top"><span>${item.icon || '✨'}</span><span>${escapeHtml(item.name)}</span></span>
+          <span class="bm-sub">${escapeHtml(item.sub || '')}</span>
+        </button>`;
+    }).join('');
+
+    grid.querySelectorAll('[data-brm-id]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const item = items.find((x) => x.id === btn.dataset.brmId);
+        if (!item) return;
+
+        // 规则防呆校验
+        if (item.holdStone) {
+          if (state.br.slots > 0) {
+            showToast('⚠️ 规则 3.4.4：携带塔件时严禁同时拿五色石！请先放完或松爪');
+            return;
+          }
+          if (!lawUnlocked) {
+            showToast('⚠️ 规则 3.6.1 提醒：当前尚未满 2 座全塔(含公共塔)保护法则！');
+          }
+        }
+        if (item.needL2Check) {
+          const curSp = BR_SPOTS_DEF.find((x) => x.id === state.br.selectedSpot);
+          if (curSp && curSp.kind === 'l2' && !state.br.onL2) {
+            showToast('⚠️ 规则 3.5.4：放 L2 塔顶前 BR 必须完全上到 L2 区（请先点左栏「上L2」）');
+          }
+        }
+        if (item.slotDelta && item.slotDelta > 0 && state.br.slots >= 2) {
+          showToast('⚠️ 规则 3.4.4：BR 最多只能同时携带 2 块塔件！');
+        }
+
+        const cmdWithTarget = item.cat === 'build' || item.stealTop
+          ? `${item.cmd.replace(/#$/, '')}:${state.br.selectedSpot}#`
+          : item.cmd;
+        await sendCommand(cmdWithTarget);
+        showToast(`${item.icon} ${item.name} → ${spObj ? spObj.name : ''}`);
+
+        // 同步更新本地状态机与建塔层数预览
+        if (item.holdStone) state.br.holdingStone = true;
+        if (item.clearHold) { state.br.holdingStone = false; state.br.slots = 0; }
+        if (item.placeStone) {
+          state.br.holdingStone = false;
+          state.br.spotStates.PED = 1;
+        }
+        if (item.slotDelta) {
+          state.br.slots = clamp(state.br.slots + item.slotDelta, 0, 2);
+        }
+        if (item.towerStep && spObj && spObj.kind !== 'aux' && spObj.kind !== 'ped') {
+          state.br.spotStates[spObj.id] = Math.max(state.br.spotStates[spObj.id] || 0, item.towerStep);
+        }
+        if (item.stealTop && spObj && spObj.kind !== 'aux' && spObj.kind !== 'ped') {
+          state.br.spotStates[spObj.id] = 3; // 规则 3.5.8 翻顶夺取全塔
+        }
+        renderBrAll();
+      });
+    });
+
+    // 同步左栏跨层按钮锁状态
+    document.querySelectorAll('#brLeftRoutes .br-mini-btn').forEach((b) => {
+      b.classList.toggle('locked-disabled', locked);
+    });
+  }
+
+  function renderBrMap() {
+    const board = document.getElementById('brMapBoard');
+    if (!board) return;
+    const isBlue = state.br.side === 'blue';
+
+    // 蓝方自动水平镜像列序 (1..4 -> 4..1)，贴合图 4 红左蓝右真实站位视角
+    board.innerHTML = BR_SPOTS_DEF.map((sp) => {
+      const st = state.br.spotStates[sp.id] || 0;
+      const isSel = state.br.selectedSpot === sp.id;
+      const qIdx = state.br.queue.indexOf(sp.id);
+      const colStart = isBlue
+        ? (sp.span === 2 ? 2 : (5 - sp.col))
+        : sp.col;
+      const colStyle = sp.span ? `grid-column: ${colStart} / span ${sp.span};` : `grid-column: ${colStart};`;
+      const rowStyle = `grid-row: ${sp.row};`;
+
+      let stTxt = '';
+      if (sp.kind === 'ped') stTxt = st === 1 ? '★五色石+255' : '800mm基座';
+      else if (sp.kind === 'aux') stTxt = sp.id === 'TF' ? '接料区' : '700²重试';
+      else stTxt = TOWER_ST_LABELS[st] || '空';
+
+      const cls = [
+        'br-cell',
+        sp.kind === 'l2' ? 'is-l2' : '',
+        sp.kind === 'ped' ? 'is-pedestal' : '',
+        isSel ? 'selected' : '',
+      ].filter(Boolean).join(' ');
+
+      return `
+        <button type="button" class="${cls}" style="${colStyle}${rowStyle}" data-br-cell="${sp.id}">
+          <span class="bc-name">${escapeHtml(sp.name)}</span>
+          <span class="bc-st">${escapeHtml(stTxt)}</span>
+          ${qIdx !== -1 ? `<span class="bc-q">${qIdx + 1}</span>` : ''}
+        </button>`;
+    }).join('');
+
+    board.querySelectorAll('[data-br-cell]').forEach((cell) => {
+      cell.addEventListener('click', () => {
+        const spId = cell.dataset.brCell;
+        state.br.selectedSpot = spId;
+        if (state.br.mode === 'match' && !state.br.autoRunning) {
+          // 赛前设置态：点击加入/移除自动战术队列
+          const idx = state.br.queue.indexOf(spId);
+          if (idx === -1) state.br.queue.push(spId);
+          else state.br.queue.splice(idx, 1);
+        } else if (!isBrManualLocked()) {
+          // 调车态：点哪去哪
+          sendCommand(`!BR:GOTO:${spId}#`);
+          const sp = BR_SPOTS_DEF.find((x) => x.id === spId);
+          showToast(`📍 导航目标 → ${sp ? sp.name : spId}`);
+        }
+        renderBrAll();
+      });
+    });
+
+    document.querySelectorAll('.br-spot-aux').forEach((aux) => {
+      aux.classList.toggle('selected', aux.dataset.brSpot === state.br.selectedSpot);
+    });
+
+    const qBar = document.getElementById('brQueueBar');
+    if (qBar) {
+      if (state.br.queue.length === 0) {
+        qBar.textContent = state.br.mode === 'match'
+          ? '赛前编排：依次点上方建塔处生成自动队列'
+          : '调车选点：点建塔处即时发送 !BR:GOTO# 定位';
+      } else {
+        const names = state.br.queue.map((id, i) => {
+          const s = BR_SPOTS_DEF.find((x) => x.id === id);
+          return `${i + 1}.${s ? s.name : id}`;
+        }).join(' → ');
+        qBar.textContent = `战术队列：${names}`;
+      }
+    }
+  }
+
+  function renderBrAll() {
+    renderBrTopBar();
+    renderBrMatrix();
+    renderBrMap();
+  }
+
+  function toggleBrMatchTimer(reset = false) {
+    if (reset) {
+      clearInterval(state.br.timerHandle);
+      state.br.timerRunning = false;
+      state.br.timerSec = 180;
+      renderBrTopBar();
+      showToast('⏱ 比赛 3:00 计时器已重置');
+      return;
+    }
+    if (state.br.timerRunning) {
+      clearInterval(state.br.timerHandle);
+      state.br.timerRunning = false;
+      renderBrTopBar();
+      return;
+    }
+    if (state.br.timerSec <= 0) state.br.timerSec = 180;
+    state.br.timerRunning = true;
+    state.br.timerHandle = setInterval(() => {
+      state.br.timerSec = Math.max(0, state.br.timerSec - 1);
+      if (state.br.timerSec === 5) {
+        showToast('🚨 剩余 5 秒！请确保 BR 在蜂鸣前松爪脱开物品（防规则 4.6.3 不计分）');
+      } else if (state.br.timerSec === 0) {
+        clearInterval(state.br.timerHandle);
+        state.br.timerRunning = false;
+        state.br.autoRunning = false;
+        showToast('🛑 3 分钟比赛时间到！所有机器人立即停止');
+        renderBrAll();
+        return;
+      }
+      renderBrTopBar();
+    }, 1000);
+    renderBrTopBar();
+  }
+
+  function startBrPenalty15s() {
+    clearInterval(state.br.penaltyHandle);
+    state.br.penaltySec = 15;
+    state.br.autoRunning = false;
+    renderBrAll();
+    showToast('⏳ 强制重试 15 秒罚时开始（规则 5.3.3）');
+    state.br.penaltyHandle = setInterval(() => {
+      state.br.penaltySec = Math.max(0, state.br.penaltySec - 1);
+      if (state.br.penaltySec === 0) {
+        clearInterval(state.br.penaltyHandle);
+        showToast('✅ 15 秒罚时结束，获裁判允许后可重新发车！');
+      }
+      renderBrTopBar();
+    }, 1000);
+  }
+
+  function initBrCockpit() {
+    const sideBtn = document.getElementById('brSideBtn');
+    if (sideBtn) {
+      sideBtn.addEventListener('click', () => {
+        if (isBrManualLocked()) return;
+        state.br.side = state.br.side === 'red' ? 'blue' : 'red';
+        sendCommand(`!BR:SIDE:${state.br.side.toUpperCase()}#`);
+        renderBrAll();
+        showToast(`已切换半场：${state.br.side === 'red' ? '🔴 红方（目标塔顶红面朝上）' : '🔵 蓝方（目标塔顶蓝面朝上）'}`);
+      });
+    }
+
+    const modeBtn = document.getElementById('brModeBtn');
+    if (modeBtn) {
+      modeBtn.addEventListener('click', () => {
+        state.br.mode = state.br.mode === 'debug' ? 'match' : 'debug';
+        if (state.br.mode === 'debug') state.br.autoRunning = false;
+        renderBrAll();
+        showToast(state.br.mode === 'match'
+          ? '🏆 已进入「比赛监督态」：可编排队列并发车，运行中锁定手动防违规'
+          : '🛠️ 已进入「调车全控态」：全部摇杆、微调与单步矩阵已解锁');
+      });
+    }
+
+    const timerBtn = document.getElementById('brTimerBtn');
+    if (timerBtn) {
+      let lastTap = 0;
+      timerBtn.addEventListener('click', () => {
+        const now = Date.now();
+        if (now - lastTap < 350) {
+          toggleBrMatchTimer(true);
+          lastTap = 0;
+        } else {
+          toggleBrMatchTimer(false);
+          lastTap = now;
+        }
+      });
+    }
+
+    const penBtn = document.getElementById('brPenaltyBtn');
+    if (penBtn) penBtn.addEventListener('click', startBrPenalty15s);
+
+    const cargoPill = document.getElementById('brCargoPill');
+    if (cargoPill) {
+      cargoPill.addEventListener('click', () => {
+        if (state.br.holdingStone) {
+          state.br.holdingStone = false;
+          state.br.slots = 0;
+        } else if (state.br.slots < 2) {
+          state.br.slots++;
+        } else {
+          state.br.slots = 0;
+          state.br.holdingStone = true;
+        }
+        renderBrAll();
+      });
+    }
+
+    const autoBtn = document.getElementById('brAutoStartBtn');
+    if (autoBtn) {
+      autoBtn.addEventListener('click', async () => {
+        if (state.br.autoRunning) {
+          state.br.autoRunning = false;
+          await sendCommand('!SS#');
+          renderBrAll();
+          showToast('⏹ 已退出全自动运行状态');
+          return;
+        }
+        if (state.br.penaltySec > 0) {
+          showToast(`⚠️ 强制重试罚时还剩 ${state.br.penaltySec}s，暂不可发车！`);
+          return;
+        }
+        const planStr = state.br.queue.length ? state.br.queue.join(',') : 'DEFAULT';
+        await sendCommand(`!BR:PLAN:${state.br.side.toUpperCase()}:${state.br.origin}:${planStr}#`);
+        await sendCommand('!BR:AUTO_START#');
+        state.br.autoRunning = true;
+        if (state.br.mode === 'match' && !state.br.timerRunning && state.br.timerSec === 180) {
+          toggleBrMatchTimer(false);
+        }
+        renderBrAll();
+        showToast('🚀 BR 全自动状态机已发车！');
+      });
+    }
+
+    // 急停时自动解除全自动运行锁
+    if (dom.btnEstop) {
+      dom.btnEstop.addEventListener('click', () => {
+        if (state.br.autoRunning) {
+          state.br.autoRunning = false;
+          renderBrAll();
+        }
+      });
+    }
+
+    // 左栏起点与跨层按钮
+    document.querySelectorAll('[data-br-origin]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (isBrManualLocked()) return;
+        const org = btn.dataset.brOrigin;
+        state.br.origin = org;
+        if (org === 'L1R') state.br.onL2 = false;
+        if (org === 'G1' || org === 'G2') {
+          state.br.onL2 = false;
+          if (state.br.slots > 0 || state.br.holdingStone) {
+            state.br.slots = 0;
+            state.br.holdingStone = false;
+            showToast('ℹ️ 规则 3.4.4：地面启动区不得携带任何物品，载荷已清零');
+          }
+        }
+        document.querySelectorAll('[data-br-origin]').forEach((b) => b.classList.toggle('active', b === btn));
+        sendCommand(`!BR:ORIGIN:${org}#`);
+        renderBrAll();
+        showToast(`📍 已设置起点/重试区：${btn.textContent}`);
+      });
+    });
+
+    document.querySelectorAll('[data-br-climb]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (isBrManualLocked()) return;
+        const cmd = btn.dataset.brClimb;
+        if (cmd.includes(':L2#')) state.br.onL2 = true;
+        if (cmd.includes('BACK_L1') || cmd.includes('RAMP') || cmd.includes('STAIR1')) state.br.onL2 = false;
+        sendCommand(cmd);
+        renderBrAll();
+        showToast(`🧗 执行跨层动作：${btn.textContent}`);
+      });
+    });
+
+    // 右栏顶部辅助选点与队列操作
+    document.querySelectorAll('.br-spot-aux').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const spId = btn.dataset.brSpot;
+        state.br.selectedSpot = spId;
+        if (!isBrManualLocked()) sendCommand(`!BR:GOTO:${spId}#`);
+        renderBrAll();
+      });
+    });
+
+    const cycleBtn = document.getElementById('brCycleSpotStateBtn');
+    if (cycleBtn) {
+      cycleBtn.addEventListener('click', () => {
+        const id = state.br.selectedSpot;
+        const sp = BR_SPOTS_DEF.find((x) => x.id === id);
+        if (!sp || sp.kind === 'aux') return;
+        const maxMod = sp.kind === 'ped' ? 2 : 5;
+        state.br.spotStates[id] = ((state.br.spotStates[id] || 0) + 1) % maxMod;
+        renderBrAll();
+      });
+    }
+
+    const clrBtn = document.getElementById('brClearQueueBtn');
+    if (clrBtn) {
+      clrBtn.addEventListener('click', () => {
+        state.br.queue = [];
+        renderBrAll();
+        showToast('已清空建塔战术队列');
+      });
+    }
   }
 
   init();
