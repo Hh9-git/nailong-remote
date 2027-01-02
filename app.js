@@ -4341,7 +4341,10 @@
         state.et.startZone = state.et.startZone === 'SZ2' ? 'SZ1' : 'SZ2';
         state.et.trail = [];
         renderEtAll();
-        showToast(`🟦 已切换出发基准：${state.et.startZone === 'SZ2' ? '启停区2（右下角）' : '启停区1（右上角）'}`);
+        if (state.bleConnected) {
+          sendCommand(`!ACT:START:${state.et.startZone}#`);
+        }
+        showToast(`🟦 已切换并同步出发区：${state.et.startZone === 'SZ2' ? '启停区2（右下角）' : '启停区1（右上角）'}`);
       });
     }
 
@@ -4379,18 +4382,82 @@
       });
     }
 
+    const promptGotoWaypoint = (key) => {
+      const wp = ET_WAYPOINTS[key];
+      if (!wp) return;
+      const sz = state.et.startZone || 'SZ2';
+      const opsX = wp.ops2[0];
+      const opsY = sz === 'SZ1' ? (wp.ops2[1] - 1800) : wp.ops2[1];
+      const opsYaw = wp.ops2[2];
+
+      if (state.simMode) {
+        state.ops.x = opsX;
+        state.ops.y = opsY;
+        state.ops.heading = opsYaw;
+        updateStatusUI();
+        showToast(`📍 [模拟] ${wp.name} · OPS(${opsX}, ${opsY}, ${opsYaw}°)`);
+        return;
+      }
+
+      if (!state.bleConnected) {
+        showToast(`📍 ${wp.name} · 参考OPS(${opsX}, ${opsY}, ${opsYaw}°)（连蓝牙后可自动导航）`);
+        return;
+      }
+
+      let overlay = document.getElementById('grpDetailOverlay');
+      if (!overlay) {
+        overlay = document.createElement('div');
+        overlay.id = 'grpDetailOverlay';
+        overlay.className = 'grp-detail-overlay hidden';
+        overlay.addEventListener('click', (e) => {
+          if (e.target === overlay) overlay.classList.add('hidden');
+        });
+        document.body.appendChild(overlay);
+      }
+
+      const szLabel = sz === 'SZ1' ? '启停区1（右上角）' : '启停区2（右下角）';
+      const warnLock = !state.unlocked
+        ? '<div class="grp-detail-sub" style="color:#f59e0b;margin-top:6px;">⚠️ 底盘当前未解锁，请先点「解锁」再自动前往。</div>'
+        : '';
+
+      overlay.innerHTML = `
+        <div class="grp-detail-sheet">
+          <div class="grp-detail-head">
+            <div>
+              <div class="grp-detail-title">🚀 自动规划路径 → ${escapeHtml(wp.name)}</div>
+              <div class="grp-detail-sub">出发基准：${szLabel} · 目标 OPS(${opsX}, ${opsY}, ${opsYaw}°)</div>
+            </div>
+            <button type="button" class="grp-detail-close" id="btnCloseNavConfirm">✕</button>
+          </div>
+          <div class="grp-detail-sub">下位机将沿外圈灰道自动选择最短安全路径绕行避障前往；行驶中随时可按「急停」或推摇杆立即打断。</div>
+          ${warnLock}
+          <div class="grp-detail-foot">
+            <button type="button" class="btn-3d btn-cream btn-sm" id="btnCancelNavConfirm">取消</button>
+            <button type="button" class="btn-3d btn-yellow btn-sm" id="btnStartNavConfirm">🚀 确认自动前往</button>
+          </div>
+        </div>
+      `;
+
+      overlay.querySelector('#btnCloseNavConfirm')?.addEventListener('click', () => overlay.classList.add('hidden'));
+      overlay.querySelector('#btnCancelNavConfirm')?.addEventListener('click', () => overlay.classList.add('hidden'));
+      overlay.querySelector('#btnStartNavConfirm')?.addEventListener('click', async () => {
+        overlay.classList.add('hidden');
+        if (!state.unlocked) {
+          showToast('请先解锁底盘后再启动自动导航');
+          return;
+        }
+        await sendCommand(`!ACT:START:${sz}#`);
+        setTimeout(() => {
+          sendCommand(`!ACT:GOTO:${key}#`);
+          showToast(`🚀 已下发自动导航：${szLabel} → ${wp.name}`);
+        }, 80);
+      });
+      overlay.classList.remove('hidden');
+    };
+
     document.querySelectorAll('[data-et-wp]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const key = btn.dataset.etWp;
-        const wp = ET_WAYPOINTS[key];
-        if (!wp) return;
-        if (state.simMode) {
-          state.ops.x = wp.ops2[0];
-          state.ops.y = wp.ops2[1];
-          state.ops.heading = wp.ops2[2];
-          updateStatusUI();
-        }
-        showToast(`📍 ${wp.name} · 标准坐标(${wp.ops2[0]}, ${wp.ops2[1]}, ${wp.ops2[2]}°)`);
+        promptGotoWaypoint(btn.dataset.etWp);
       });
     });
 
