@@ -140,7 +140,7 @@
     activeDemo: 'nl_remote_active_demo_v1',
     get settings() { return `nl_remote_demo_${state.activeDemoId}_settings_v1`; },
     get actions()  { return `nl_remote_demo_${state.activeDemoId}_actions_v1`; },
-    get groups()   { return `nl_remote_demo_${state.activeDemoId}_groups_v1`; },
+    get groups()   { return `nl_remote_demo_${state.activeDemoId}_groups_v2`; },
     get dpad()     { return `nl_remote_demo_${state.activeDemoId}_dpad_v1`; },
   };
 
@@ -149,7 +149,7 @@
     activeDemoId: initialDemo.id,
     settings: loadJson(`nl_remote_demo_${initialDemo.id}_settings_v1`, getDemoDefaultSettings(initialDemo)),
     singleActions: loadJson(`nl_remote_demo_${initialDemo.id}_actions_v1`, initialDemo.singleActions || DEFAULT_SINGLE_ACTIONS),
-    groups: loadJson(`nl_remote_demo_${initialDemo.id}_groups_v1`, initialDemo.groups || DEFAULT_GROUPS),
+    groups: loadJson(`nl_remote_demo_${initialDemo.id}_groups_v2`, initialDemo.groups || DEFAULT_GROUPS),
     dpad: loadJson(`nl_remote_demo_${initialDemo.id}_dpad_v1`, getDemoDefaultDpad(initialDemo)),
     mechTelemetry: {},
     bleLatencyMs: 0,
