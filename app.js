@@ -3897,21 +3897,29 @@
   };
 
   // 4块淡黄色 450×450 禁区（单位 mm，坐标系左上角 0,0 -> 右下角 2400,2400）
+  // 2400×2400 官方 CAD 图纸四块对称 450×450 淡黄禁区（关于 (1200,1200) 严格对称，中央十字大道宽 400mm）
   const ET_YELLOW_ISLANDS = [
-    { x: 625,  y: 550,  w: 450, h: 450 },
-    { x: 1475, y: 550,  w: 450, h: 450 },
-    { x: 625,  y: 1400, w: 450, h: 450 },
-    { x: 1475, y: 1400, w: 450, h: 450 },
+    { x: 550,  y: 550,  w: 450, h: 450 },
+    { x: 1400, y: 550,  w: 450, h: 450 },
+    { x: 550,  y: 1400, w: 450, h: 450 },
+    { x: 1400, y: 1400, w: 450, h: 450 },
   ];
 
-  // 关键工位世界坐标（对齐图1与 ET_Cart/Main_task.c 真实坐标）
+  // 官方 CAD 画布视口参数（上方留 240mm 完整显示伸出顶边的 Ø300 原料转盘，左右各留 140mm）
+  const ET_VIEW_OX = 140;
+  const ET_VIEW_OY = 240;
+  const ET_VIEW_SPAN = 2680;
+
+  // 关键工位世界坐标（严格对齐官方 CAD 2400×2400 与 ET_Cart/Main_task.c 实车坐标）
+  // 启停区2 贴紧右下角 [2100..2400, 2100..2400] 中心(2250,2250) 为默认 OPS 原点 (0,0)
+  // 启停区1 贴紧右上角 [2100..2400, 0..300]    中心(2250,150)  相对 SZ2 偏移 ΔY=+2100mm
   const ET_WAYPOINTS = {
-    SZ1:   { name: '启停区1', wx: 2250, wy: 300,  ops2: [0, 1800, 0] },
-    SZ2:   { name: '启停区2', wx: 2250, wy: 2100, ops2: [0, 0, 0] },
-    QR:    { name: '二维码板', wx: 2220, wy: 1200, ops2: [0, 900, 0] },
-    RAW:   { name: '原料转盘', wx: 1200, wy: 250,  ops2: [-1050, 1900, 90] },
-    ROUGH: { name: '粗加工区', wx: 1200, wy: 1950, ops2: [-1050, 200, -90] },
-    STORE: { name: '暂存码垛', wx: 350,  wy: 1200, ops2: [-1900, 1065, 180] },
+    SZ1:   { name: '启停区1', wx: 2250, wy: 150,  ops2: [0, 2100, 0] },
+    SZ2:   { name: '启停区2', wx: 2250, wy: 2250, ops2: [0, 0, 0] },
+    QR:    { name: '二维码板', wx: 2150, wy: 1350, ops2: [-100, 900, 0] },
+    RAW:   { name: '原料转盘', wx: 1200, wy: 350,  ops2: [-1050, 1900, 90] },
+    ROUGH: { name: '粗加工区', wx: 1200, wy: 2050, ops2: [-1050, 200, -90] },
+    STORE: { name: '暂存码垛', wx: 350,  wy: 1185, ops2: [-1900, 1065, 180] },
   };
 
   state.et = {
@@ -3932,30 +3940,42 @@
   };
 
   function opsToEtWorld(opsX, opsY) {
-    // 对齐 Main_task.c：启停区2中心(2250,2100)为(0,0)，向左为负X(-1900到暂存区)，向上为正Y(+1900到原料区)
-    const baseWy = state.et.startZone === 'SZ1' ? 300 : 2100;
+    // 严格对齐官方 CAD：启停区2中心(2250,2250)为(0,0)，启停区1中心(2250,150)为(0,0)
+    const baseWy = state.et.startZone === 'SZ1' ? 150 : 2250;
     const wx = clamp(2250 + (Number(opsX) || 0), 30, 2370);
     const wy = clamp(baseWy - (Number(opsY) || 0), 30, 2370);
     return { wx, wy };
   }
 
   function checkEtLaneViolation(wx, wy) {
-    // 在启停区1或启停区2内不判越界
-    const inSz1 = wx >= 2100 && wx <= 2400 && wy >= 150 && wy <= 450;
-    const inSz2 = wx >= 2100 && wx <= 2400 && wy >= 1950 && wy <= 2250;
+    // 在启停区1 [2100..2400, 0..300] 或启停区2 [2100..2400, 2100..2400] 内不判越界
+    const inSz1 = wx >= 2100 && wx <= 2400 && wy >= 0 && wy <= 300;
+    const inSz2 = wx >= 2100 && wx <= 2400 && wy >= 2100 && wy <= 2400;
     if (inSz1 || inSz2) return { out: false, reason: '启停区内' };
 
-    // 300×300mm 车体半宽 150mm（此处按中心+安全边距 135mm 检测铅垂投影压线）
+    // 300×300mm 车体半宽（按 135mm 安全裕量检测铅垂投影越界与碰撞）
     const half = 135;
-    if (wx - half < 150 || wx + half > 2400 || wy - half < 150 || wy + half > 2250) {
-      return { out: true, reason: '⚠️ 车体投影越出外圈灰道！' };
+    if (wx - half < 0 || wx + half > 2400 || wy - half < 0 || wy + half > 2400) {
+      return { out: true, reason: '⚠️ 车体投影越出 2400×2400 场地边界！' };
     }
+    // 1. 四块对称淡黄禁区
     for (const isl of ET_YELLOW_ISLANDS) {
       const overlapX = (wx + half > isl.x) && (wx - half < isl.x + isl.w);
       const overlapY = (wy + half > isl.y) && (wy - half < isl.y + isl.h);
       if (overlapX && overlapY) {
         return { out: true, reason: '⚠️ 车体投影压入淡黄禁区！' };
       }
+    }
+    // 2. 地图内嵌暂存区(左 0..150, 910..1490) 与 粗加工区(底 910..1490, 2250..2400)
+    if (wx - half < 150 && wy + half > 910 && wy - half < 1490) {
+      return { out: true, reason: '⚠️ 车体压入暂存区靶环区！' };
+    }
+    if (wy + half > 2250 && wx + half > 910 && wx - half < 1490) {
+      return { out: true, reason: '⚠️ 车体压入粗加工区靶环区！' };
+    }
+    // 3. 顶部伸入地图 80mm 的原料区转盘（圆心 1200,-70 半径 150mm）
+    if (Math.hypot(wx - 1200, wy - (-70)) < (150 + half)) {
+      return { out: true, reason: '⚠️ 车体碰撞顶部原料转盘！' };
     }
     return { out: false, reason: '灰色行车道安全' };
   }
@@ -4057,69 +4077,78 @@
     if (!cvs) return;
     const ctx = cvs.getContext('2d');
     const W = cvs.width;
-    const S = W / 2400; // mm -> px 比例系数
+    const S = W / ET_VIEW_SPAN; // mm -> px 统一比例系数
+    const px = (wx) => (wx + ET_VIEW_OX) * S;
+    const py = (wy) => (wy + ET_VIEW_OY) * S;
     const isMini = state.et.mapMode === 'mini';
 
     ctx.clearRect(0, 0, W, W);
 
-    // 1. 2400×2400 亚光白底色
-    ctx.fillStyle = '#f8fafc';
+    // 0. 外部白底（供顶部原料转盘上半圆与右侧标注显示）
+    ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, W, W);
 
-    // 2. 灰色行车区 [150..2400, 150..2250]
-    ctx.fillStyle = '#cbd5e1';
-    ctx.fillRect(150 * S, 150 * S, 2250 * S, 2100 * S);
+    // 1. 官方 2400×2400 完整灰色赛场区域 + 黑色外框
+    ctx.fillStyle = '#dfe3e8';
+    ctx.fillRect(px(0), py(0), 2400 * S, 2400 * S);
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = isMini ? 1.2 : 1.8;
+    ctx.strokeRect(px(0), py(0), 2400 * S, 2400 * S);
 
-    // 3. 四块对称 450×450 淡黄色禁区
+    // 2. 四块严格对称的 450×450 淡黄色禁区（距中心十字线各 200mm，中央通道宽 400mm）
     ET_YELLOW_ISLANDS.forEach((isl) => {
-      ctx.fillStyle = '#fef08a';
-      ctx.fillRect(isl.x * S, isl.y * S, isl.w * S, isl.h * S);
-      ctx.strokeStyle = '#eab308';
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(isl.x * S, isl.y * S, isl.w * S, isl.h * S);
+      ctx.fillStyle = '#fefce8';
+      ctx.fillRect(px(isl.x), py(isl.y), isl.w * S, isl.h * S);
+      ctx.strokeStyle = '#e5d98a';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(px(isl.x), py(isl.y), isl.w * S, isl.h * S);
     });
 
-    // 十字中心辅助虚线
+    // 3. 严格居中的十字点划线 (wx=1200, wy=1200)
     ctx.save();
-    ctx.setLineDash([4, 4]);
-    ctx.strokeStyle = 'rgba(71, 85, 105, 0.35)';
+    ctx.setLineDash([8, 4, 2, 4]);
+    ctx.strokeStyle = 'rgba(30, 41, 59, 0.55)';
     ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.moveTo(1275 * S, 150 * S); ctx.lineTo(1275 * S, 2250 * S);
-    ctx.moveTo(150 * S, 1200 * S); ctx.lineTo(2400 * S, 1200 * S);
+    ctx.moveTo(px(1200), py(-220)); ctx.lineTo(px(1200), py(2400));
+    ctx.moveTo(px(0), py(1200));    ctx.lineTo(px(2400), py(1200));
     ctx.stroke();
     ctx.restore();
 
-    // 4. 蓝色启停区1 (右上 300×300) 与 启停区2 (右下 300×300)
+    // 4. 蓝色启停区1 (贴紧右上角 2100..2400, 0..300) 与 启停区2 (贴紧右下角 2100..2400, 2100..2400)
     const drawStartZone = (x, y, label, active) => {
-      ctx.fillStyle = active ? '#1d4ed8' : '#3b82f6';
-      ctx.fillRect(x * S, y * S, 300 * S, 300 * S);
+      ctx.fillStyle = active ? '#1d4ed8' : '#0000ff';
+      ctx.fillRect(px(x), py(y), 300 * S, 300 * S);
       if (active) {
         ctx.strokeStyle = '#facc15';
-        ctx.lineWidth = 2.5;
-        ctx.strokeRect(x * S, y * S, 300 * S, 300 * S);
+        ctx.lineWidth = 2.6;
+        ctx.strokeRect(px(x), py(y), 300 * S, 300 * S);
       }
       if (!isMini) {
-        ctx.fillStyle = '#ffffff';
+        ctx.fillStyle = '#0f172a';
         ctx.font = 'bold 11px sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(label, (x + 150) * S, (y + 160) * S);
+        const labelY = y === 0 ? py(360) : py(2050);
+        ctx.fillText(label, px(x + 150), labelY);
       }
     };
-    drawStartZone(2100, 150, '启停区1', state.et.startZone === 'SZ1');
-    drawStartZone(2100, 1950, '启停区2', state.et.startZone === 'SZ2');
+    drawStartZone(2100, 0,    '启停区1', state.et.startZone === 'SZ1');
+    drawStartZone(2100, 2100, '启停区2', state.et.startZone === 'SZ2');
 
-    // 5. 右侧中间 A4 二维码板
+    // 5. 右侧外沿居中 二维码板（x=2400, y=1060..1340）
     ctx.fillStyle = '#0f172a';
-    ctx.fillRect(2368 * S, 1060 * S, 32 * S, 280 * S);
+    ctx.fillRect(px(2390), py(1060), 22 * S, 280 * S);
     if (!isMini) {
+      ctx.save();
       ctx.fillStyle = '#0f172a';
       ctx.font = 'bold 11px sans-serif';
-      ctx.textAlign = 'right';
-      ctx.fillText('二维码板', 2352 * S, 1204 * S);
+      ctx.textAlign = 'left';
+      ctx.fillText('二维码', px(2420), py(1180));
+      ctx.fillText('板',     px(2435), py(1275));
+      ctx.restore();
     }
 
-    // 6. 顶部原料区 Ø300 电动转盘 + 3 个 120° 抽签颜色物料（根据抓放计数自动切换第1批/第2批配色）
+    // 6. 顶部原料区 Ø300 圆形转盘（圆心 1200,-70，半径 150mm，伸入地图顶边内侧 80mm）
     const parts = state.et.qrCode.split('+');
     const isBatch2 = (state.et.grabCnt > 3 || state.et.placeCnt >= 6);
     const activeColStr = (isBatch2 ? parts[2] : parts[0]) || '452';
@@ -4127,19 +4156,20 @@
     const b1Colors = activeColStr.split('');
     ctx.fillStyle = '#ffffff';
     ctx.beginPath();
-    ctx.arc(1275 * S, 135 * S, 150 * S, 0, Math.PI * 2);
+    ctx.arc(px(1200), py(-70), 150 * S, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = '#334155';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 1.6;
     ctx.stroke();
+    // 3 个 120° 物料位（最下孔位于 wy≈35，正好在顶边内侧 75~85mm 处）
     [90, 210, 330].forEach((deg, idx) => {
       const rad = (deg * Math.PI) / 180;
-      const mx = (1275 + 85 * Math.cos(rad)) * S;
-      const my = (135 + 85 * Math.sin(rad)) * S;
-      const cInfo = ET_COLOR_MAP[b1Colors[idx]] || { bg: '#94a3b8' };
+      const mx = px(1200 + 100 * Math.cos(rad));
+      const my = py(-70 + 100 * Math.sin(rad));
+      const cInfo = ET_COLOR_MAP[b1Colors[idx]] || { bg: '#ffffff' };
       ctx.fillStyle = cInfo.bg;
       ctx.beginPath();
-      ctx.arc(mx, my, 28 * S, 0, Math.PI * 2);
+      ctx.arc(mx, my, 26 * S, 0, Math.PI * 2);
       ctx.fill();
       ctx.strokeStyle = '#0f172a';
       ctx.lineWidth = 1;
@@ -4149,97 +4179,97 @@
       ctx.fillStyle = '#0f172a';
       ctx.font = 'bold 11px sans-serif';
       ctx.textAlign = 'right';
-      ctx.fillText('原料区(转盘)', 1105 * S, 115 * S);
+      ctx.fillText('原料区', px(1025), py(-40));
     }
 
-    // 解析任务码圆环对应颜色（直观显示 1/2/3 号环应该放什么颜色）
+    // 解析任务码圆环对应颜色
     const ringColorAt = (posStr, colStr, ringDigit) => {
       const idx = (posStr || '').indexOf(String(ringDigit));
       return idx !== -1 ? (ET_COLOR_MAP[colStr[idx]]?.bg || null) : null;
     };
 
-    // 7. 底部粗加工区 (580×150) 1、2、3 号靶环
+    // 7. 底部内嵌粗加工区（x=910..1490 宽580，y=2250..2400 高150；左3、中2、右1，总跨度300mm）
     ctx.fillStyle = '#ffffff';
-    ctx.fillRect(985 * S, 2250 * S, 580 * S, 150 * S);
+    ctx.fillRect(px(910), py(2250), 580 * S, 150 * S);
     ctx.strokeStyle = '#475569';
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(985 * S, 2250 * S, 580 * S, 150 * S);
-    [1, 2, 3].forEach((num, i) => {
-      const cx = (1125 + i * 150) * S;
-      const cy = 2325 * S;
+    ctx.lineWidth = 1.2;
+    ctx.strokeRect(px(910), py(2250), 580 * S, 150 * S);
+    [3, 2, 1].forEach((num, i) => {
+      const cx = px(1050 + i * 150);
+      const cy = py(2325);
       const col = ringColorAt(activeOrdStr, activeColStr, num);
-      [56, 38, 22].forEach((rMm) => {
+      [52, 36, 20].forEach((rMm) => {
         ctx.beginPath();
         ctx.arc(cx, cy, rMm * S, 0, Math.PI * 2);
-        ctx.strokeStyle = col || '#334155';
+        ctx.strokeStyle = col || '#0f172a';
         ctx.lineWidth = 1.2;
         ctx.stroke();
       });
       if (col) {
         ctx.fillStyle = col;
         ctx.beginPath();
-        ctx.arc(cx, cy, 18 * S, 0, Math.PI * 2);
+        ctx.arc(cx, cy, 17 * S, 0, Math.PI * 2);
         ctx.fill();
       }
       if (!isMini) {
         ctx.fillStyle = col ? '#ffffff' : '#0f172a';
-        ctx.font = 'bold 10px sans-serif';
+        ctx.font = 'bold 9.5px sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(String(num), cx, cy + 3.5);
+        ctx.fillText(String(num), cx, cy + 3.2);
       }
     });
     if (!isMini) {
       ctx.fillStyle = '#0f172a';
       ctx.font = 'bold 11px sans-serif';
       ctx.textAlign = 'left';
-      ctx.fillText('粗加工区', 1580 * S, 2335 * S);
+      ctx.fillText('粗加工区', px(1235), py(2205));
     }
 
-    // 8. 左侧暂存区 (150×580) 上3、中2、下1 码垛靶环
+    // 8. 左侧内嵌暂存区（x=0..150 宽150，y=910..1490 高580；上3、中2、下1，总跨度300mm）
     ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 910 * S, 150 * S, 580 * S);
+    ctx.fillRect(px(0), py(910), 150 * S, 580 * S);
     ctx.strokeStyle = '#475569';
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(0, 910 * S, 150 * S, 580 * S);
+    ctx.lineWidth = 1.2;
+    ctx.strokeRect(px(0), py(910), 150 * S, 580 * S);
     [3, 2, 1].forEach((num, i) => {
-      const cx = 75 * S;
-      const cy = (1050 + i * 150) * S;
+      const cx = px(75);
+      const cy = py(1050 + i * 150);
       const col = ringColorAt(activeOrdStr, activeColStr, num);
-      [56, 38, 22].forEach((rMm) => {
+      [52, 36, 20].forEach((rMm) => {
         ctx.beginPath();
         ctx.arc(cx, cy, rMm * S, 0, Math.PI * 2);
-        ctx.strokeStyle = col || '#334155';
+        ctx.strokeStyle = col || '#0f172a';
         ctx.lineWidth = 1.2;
         ctx.stroke();
       });
       if (col) {
         ctx.fillStyle = col;
         ctx.beginPath();
-        ctx.arc(cx, cy, 18 * S, 0, Math.PI * 2);
+        ctx.arc(cx, cy, 17 * S, 0, Math.PI * 2);
         ctx.fill();
       }
       if (!isMini) {
         ctx.fillStyle = col ? '#ffffff' : '#0f172a';
-        ctx.font = 'bold 10px sans-serif';
+        ctx.font = 'bold 9.5px sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(String(num), cx, cy + 3.5);
+        ctx.fillText(String(num), cx, cy + 3.2);
       }
     });
     if (!isMini) {
       ctx.fillStyle = '#0f172a';
       ctx.font = 'bold 11px sans-serif';
       ctx.textAlign = 'left';
-      ctx.fillText('暂存区', 162 * S, 1485 * S);
+      ctx.fillText('暂存区', px(170), py(1475));
     }
 
     // 9. 绘制历史行驶轨迹
     if (state.et.trail.length > 1) {
-      ctx.strokeStyle = 'rgba(37, 99, 235, 0.65)';
+      ctx.strokeStyle = 'rgba(37, 99, 235, 0.72)';
       ctx.lineWidth = isMini ? 2 : 2.5;
       ctx.beginPath();
       state.et.trail.forEach((p, i) => {
-        if (i === 0) ctx.moveTo(p.wx * S, p.wy * S);
-        else ctx.lineTo(p.wx * S, p.wy * S);
+        if (i === 0) ctx.moveTo(px(p.wx), py(p.wy));
+        else ctx.lineTo(px(p.wx), py(p.wy));
       });
       ctx.stroke();
     }
@@ -4250,7 +4280,7 @@
     const yawRad = ((-Number(state.ops.heading || 0)) * Math.PI) / 180;
 
     ctx.save();
-    ctx.translate(wx * S, wy * S);
+    ctx.translate(px(wx), py(wy));
     ctx.rotate(yawRad);
     const boxPx = 300 * S;
     ctx.fillStyle = laneCheck.out ? 'rgba(239, 68, 68, 0.36)' : 'rgba(16, 185, 129, 0.32)';
@@ -4367,8 +4397,8 @@
           return;
         }
         const rect = cvs.getBoundingClientRect();
-        const wx = ((e.clientX - rect.left) / Math.max(1, rect.width)) * 2400;
-        const wy = ((e.clientY - rect.top) / Math.max(1, rect.height)) * 2400;
+        const wx = ((e.clientX - rect.left) / Math.max(1, rect.width)) * ET_VIEW_SPAN - ET_VIEW_OX;
+        const wy = ((e.clientY - rect.top) / Math.max(1, rect.height)) * ET_VIEW_SPAN - ET_VIEW_OY;
         let bestKey = null;
         let bestDist = 420;
         Object.entries(ET_WAYPOINTS).forEach(([k, wp]) => {
@@ -4376,8 +4406,7 @@
           if (d < bestDist) { bestDist = d; bestKey = k; }
         });
         if (bestKey) {
-          const wp = ET_WAYPOINTS[bestKey];
-          showToast(`📍 ${wp.name} · 参考OPS(${wp.ops2[0]}, ${wp.ops2[1]}, ${wp.ops2[2]}°)`);
+          promptGotoWaypoint(bestKey);
         }
       });
     }
@@ -4387,7 +4416,7 @@
       if (!wp) return;
       const sz = state.et.startZone || 'SZ2';
       const opsX = wp.ops2[0];
-      const opsY = sz === 'SZ1' ? (wp.ops2[1] - 1800) : wp.ops2[1];
+      const opsY = sz === 'SZ1' ? (wp.ops2[1] - 2100) : wp.ops2[1];
       const opsYaw = wp.ops2[2];
 
       if (state.simMode) {
