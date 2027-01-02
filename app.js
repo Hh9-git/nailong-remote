@@ -1142,6 +1142,67 @@
     }, state.settings.intervalMs);
   }
 
+  function openGroupDetailModal(grp) {
+    if (!grp) return;
+    let overlay = document.getElementById('grpDetailOverlay');
+    if (!overlay) {
+      overlay = document.createElement('div');
+      overlay.id = 'grpDetailOverlay';
+      overlay.className = 'grp-detail-overlay hidden';
+      overlay.addEventListener('click', (e) => {
+        if (e.target === overlay) overlay.classList.add('hidden');
+      });
+      document.body.appendChild(overlay);
+    }
+
+    const steps = Array.isArray(grp.steps) ? grp.steps : [];
+    const isRunning = state.runningGroupId === grp.id;
+    const totalMs = steps.reduce((sum, s) => sum + (Number(s.delay) || 0), 0);
+    const stepsHtml = steps.map((s, idx) => `
+      <div class="grp-detail-step">
+        <span class="grp-detail-idx">${idx + 1}</span>
+        <div class="grp-detail-info">
+          <div class="grp-detail-label">${escapeHtml(s.label || `步骤 ${idx + 1}`)}</div>
+          <div class="grp-detail-meta"><code>${escapeHtml(s.cmd || '')}</code><span>${Number(s.delay) || 0} ms</span></div>
+        </div>
+        <button type="button" class="grp-detail-send" data-step-cmd="${escapeHtml(s.cmd || '')}">单发</button>
+      </div>
+    `).join('');
+
+    overlay.innerHTML = `
+      <div class="grp-detail-sheet">
+        <div class="grp-detail-head">
+          <div>
+            <div class="grp-detail-title">${escapeHtml(grp.name)}</div>
+            <div class="grp-detail-sub">${steps.length} 步 · 预计 ${(totalMs / 1000).toFixed(1)}s（长按/右键查看明细）</div>
+          </div>
+          <button type="button" class="grp-detail-close" id="btnCloseGrpDetail">✕</button>
+        </div>
+        <div class="grp-detail-list">${stepsHtml || '<div class="hint-text">暂无步骤</div>'}</div>
+        <div class="grp-detail-foot">
+          <button type="button" class="btn-3d btn-cream btn-sm" id="btnCancelGrpDetail">关闭</button>
+          <button type="button" class="btn-3d btn-yellow btn-sm" id="btnRunGrpDetail">${isRunning ? '⏹ 停止运行' : '▶ 执行整组'}</button>
+        </div>
+      </div>
+    `;
+
+    overlay.querySelector('#btnCloseGrpDetail')?.addEventListener('click', () => overlay.classList.add('hidden'));
+    overlay.querySelector('#btnCancelGrpDetail')?.addEventListener('click', () => overlay.classList.add('hidden'));
+    overlay.querySelector('#btnRunGrpDetail')?.addEventListener('click', () => {
+      overlay.classList.add('hidden');
+      if (state.runningGroupId === grp.id) stopActionGroup();
+      else runActionGroup(grp);
+    });
+    overlay.querySelectorAll('.grp-detail-send').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const cmd = btn.dataset.stepCmd;
+        if (cmd) sendCommand(cmd);
+      });
+    });
+
+    overlay.classList.remove('hidden');
+  }
+
   /* ==================== 动作指令库 & 动作指令组 ==================== */
   function renderQuickActions() {
     // 1. 主区：触屏「动作组模块」大卡片（2x2，手点屏幕一键执行 / 再点停止）
@@ -1170,7 +1231,44 @@
             </div>
             ${descHtml}
           `;
-          card.addEventListener('click', () => {
+          let lpTimer = null;
+          let lpTriggered = false;
+          let lpStartX = 0;
+          let lpStartY = 0;
+          const clearLp = () => {
+            if (lpTimer) { clearTimeout(lpTimer); lpTimer = null; }
+          };
+          card.addEventListener('pointerdown', (e) => {
+            if (e.button === 2) return;
+            lpTriggered = false;
+            lpStartX = e.clientX;
+            lpStartY = e.clientY;
+            clearLp();
+            lpTimer = setTimeout(() => {
+              lpTriggered = true;
+              lpTimer = null;
+              if (navigator.vibrate) navigator.vibrate(18);
+              openGroupDetailModal(grp);
+            }, 450);
+          });
+          card.addEventListener('pointermove', (e) => {
+            if (!lpTimer) return;
+            if (Math.hypot(e.clientX - lpStartX, e.clientY - lpStartY) > 10) clearLp();
+          });
+          card.addEventListener('pointerup', clearLp);
+          card.addEventListener('pointercancel', clearLp);
+          card.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+            clearLp();
+            lpTriggered = true;
+            openGroupDetailModal(grp);
+          });
+          card.addEventListener('click', (e) => {
+            if (lpTriggered) {
+              lpTriggered = false;
+              e.preventDefault();
+              return;
+            }
             if (state.runningGroupId === grp.id) stopActionGroup();
             else runActionGroup(grp);
           });
