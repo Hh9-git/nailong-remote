@@ -4429,7 +4429,7 @@
             </div>
             <button type="button" class="grp-detail-close" id="btnCloseNavConfirm">✕</button>
           </div>
-          <div class="grp-detail-sub">下位机将沿外圈灰道自动选择最短安全路径绕行避障前往；行驶中随时可按「急停」或推摇杆立即打断。</div>
+          <div class="grp-detail-sub">下位机将沿「田」字灰色行车道（含中央十字大道）自动规划最短安全路径避障前往；行驶中随时可按「急停」或推摇杆立即打断。</div>
           ${warnLock}
           <div class="grp-detail-foot">
             <button type="button" class="btn-3d btn-cream btn-sm" id="btnCancelNavConfirm">取消</button>
