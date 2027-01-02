@@ -3863,6 +3863,7 @@
       if (!silent) showToast('格式需为 4 组 1~6 的三位数，如 452+321+254+312');
       return false;
     }
+    if (state.et.qrCode === clean && silent) return true;
     state.et.qrCode = clean;
     renderEtAll();
     if (!silent) showToast(`📋 已更新任务码：${clean}`);
@@ -4015,9 +4016,12 @@
       ctx.fillText('二维码板', 2352 * S, 1204 * S);
     }
 
-    // 6. 顶部原料区 Ø300 电动转盘 + 3 个 120° 抽签颜色物料
+    // 6. 顶部原料区 Ø300 电动转盘 + 3 个 120° 抽签颜色物料（根据抓放计数自动切换第1批/第2批配色）
     const parts = state.et.qrCode.split('+');
-    const b1Colors = (parts[0] || '452').split('');
+    const isBatch2 = (state.et.grabCnt > 3 || state.et.placeCnt >= 6);
+    const activeColStr = (isBatch2 ? parts[2] : parts[0]) || '452';
+    const activeOrdStr = (isBatch2 ? parts[3] : parts[1]) || '321';
+    const b1Colors = activeColStr.split('');
     ctx.fillStyle = '#ffffff';
     ctx.beginPath();
     ctx.arc(1275 * S, 135 * S, 150 * S, 0, Math.PI * 2);
@@ -4060,7 +4064,7 @@
     [1, 2, 3].forEach((num, i) => {
       const cx = (1125 + i * 150) * S;
       const cy = 2325 * S;
-      const col = ringColorAt(parts[1], parts[0], num);
+      const col = ringColorAt(activeOrdStr, activeColStr, num);
       [56, 38, 22].forEach((rMm) => {
         ctx.beginPath();
         ctx.arc(cx, cy, rMm * S, 0, Math.PI * 2);
@@ -4097,7 +4101,7 @@
     [3, 2, 1].forEach((num, i) => {
       const cx = 75 * S;
       const cy = (1050 + i * 150) * S;
-      const col = ringColorAt(parts[1], parts[0], num);
+      const col = ringColorAt(activeOrdStr, activeColStr, num);
       [56, 38, 22].forEach((rMm) => {
         ctx.beginPath();
         ctx.arc(cx, cy, rMm * S, 0, Math.PI * 2);
