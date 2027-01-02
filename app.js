@@ -3937,6 +3937,8 @@
     timerRunning: false,
     timerHandle: null,
     selectedWp: '',
+    runMode: 'debug',         // 'debug' | 'race'
+    raceRunning: false,
   };
 
   function opsToEtWorld(opsX, opsY) {
@@ -4015,6 +4017,19 @@
   }
 
   function renderEtTopStrip() {
+    const modeBtn = document.getElementById('etBtnRunMode');
+    if (modeBtn) {
+      const isRace = state.et.runMode === 'race';
+      modeBtn.textContent = isRace ? '🏁 比赛模式' : '🔧 调试模式';
+      modeBtn.classList.toggle('br-mode-auto', isRace);
+      modeBtn.classList.toggle('br-mode-debug', !isRace);
+    }
+    const startBtn = document.getElementById('etBtnRaceStart');
+    if (startBtn) {
+      const isRace = state.et.runMode === 'race';
+      startBtn.classList.toggle('hidden', !isRace);
+      startBtn.textContent = state.et.raceRunning ? '⏹ 中止比赛' : '🚀 一键发车';
+    }
     const mapBtn = document.getElementById('etBtnToggleMap');
     if (mapBtn) {
       mapBtn.classList.toggle('active', state.et.mapVisible);
@@ -4324,6 +4339,88 @@
   }
 
   function initEtMapCockpit() {
+    const modeBtn = document.getElementById('etBtnRunMode');
+    if (modeBtn) {
+      modeBtn.addEventListener('click', () => {
+        const nextRace = state.et.runMode !== 'race';
+        state.et.runMode = nextRace ? 'race' : 'debug';
+        if (!nextRace) state.et.raceRunning = false;
+        if (state.bleConnected) {
+          sendCommand(nextRace ? '!ACT:MODE:RACE#' : '!ACT:MODE:DEBUG#');
+        }
+        renderEtAll();
+        showToast(nextRace ? '🏁 已切换为「比赛模式」，点击「🚀 一键发车」启动全自动赛程' : '🔧 已切回「调试模式」');
+      });
+    }
+
+    const raceStartBtn = document.getElementById('etBtnRaceStart');
+    if (raceStartBtn) {
+      raceStartBtn.addEventListener('click', () => {
+        if (state.et.raceRunning) {
+          state.et.raceRunning = false;
+          if (state.bleConnected) {
+            sendCommand('!ACT:RACE:STOP#');
+            setTimeout(() => sendCommand('!XX#'), 50);
+          }
+          renderEtAll();
+          showToast('⏹ 已发送中止比赛与急停指令');
+          return;
+        }
+        if (!isConnected()) {
+          showToast('请先连接蓝牙（或开启模拟模式）后再发车');
+          return;
+        }
+        let overlay = document.getElementById('grpDetailOverlay');
+        if (!overlay) {
+          overlay = document.createElement('div');
+          overlay.id = 'grpDetailOverlay';
+          overlay.className = 'grp-detail-overlay hidden';
+          overlay.addEventListener('click', (e) => {
+            if (e.target === overlay) overlay.classList.add('hidden');
+          });
+          document.body.appendChild(overlay);
+        }
+        const sz = state.et.startZone || 'SZ2';
+        const szLabel = sz === 'SZ1' ? '启停区1（右上角）' : '启停区2（右下角）';
+        overlay.innerHTML = `
+          <div class="grp-detail-sheet">
+            <div class="grp-detail-head">
+              <div>
+                <div class="grp-detail-title">🏁 确认一键启动比赛全流程</div>
+                <div class="grp-detail-sub">当前出发基准：${szLabel} · 两轮自动搬运 + 码垛 + 返航</div>
+              </div>
+              <button type="button" class="grp-detail-close" id="btnCloseRaceConfirm">✕</button>
+            </div>
+            <div class="grp-detail-sub">将下发 !ACT:RACE:START# 由下位机按 Main_task 赛程全自动执行，全程保持蓝牙地图/机构数据实时回传；如需中止可随时点「⏹ 中止比赛」或急停。</div>
+            <div class="grp-detail-foot">
+              <button type="button" class="btn-3d btn-cream btn-sm" id="btnCancelRaceConfirm">取消</button>
+              <button type="button" class="btn-3d btn-yellow btn-sm" id="btnConfirmRaceStart">🚀 确认发车</button>
+            </div>
+          </div>
+        `;
+        overlay.querySelector('#btnCloseRaceConfirm')?.addEventListener('click', () => overlay.classList.add('hidden'));
+        overlay.querySelector('#btnCancelRaceConfirm')?.addEventListener('click', () => overlay.classList.add('hidden'));
+        overlay.querySelector('#btnConfirmRaceStart')?.addEventListener('click', async () => {
+          overlay.classList.add('hidden');
+          state.et.raceRunning = true;
+          if (!state.et.mapVisible) {
+            state.et.mapVisible = true;
+            state.et.mapMode = 'mini';
+          }
+          if (!state.et.timerRunning) {
+            document.getElementById('etTimerBtn')?.click();
+          }
+          renderEtAll();
+          await sendCommand(`!ACT:START:${sz}#`);
+          setTimeout(() => {
+            sendCommand('!ACT:RACE:START#');
+            showToast('🚀 已启动比赛全自动流程！');
+          }, 80);
+        });
+        overlay.classList.remove('hidden');
+      });
+    }
+
     const toggleBtn = document.getElementById('etBtnToggleMap');
     if (toggleBtn) {
       toggleBtn.addEventListener('click', () => {

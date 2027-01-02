@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="assets/nl_wave.png" />
   <title>奶龙蓝牙遥控器 · Nailong BLE Controller</title>
-  <link rel="stylesheet" href="style.css?v=48" />
+  <link rel="stylesheet" href="style.css?v=49" />
 </head>
 <body>
   <!-- 顶部状态与导航栏 -->
@@ -18,7 +18,7 @@
     <div class="brand">
       <img id="brandAvatar" class="brand-avatar" src="assets/nl_wave.png" alt="奶龙" />
       <div class="brand-text">
-        <div class="brand-title">奶龙遥控器 <span class="ver-badge" id="appVerBadge">v48</span></div>
+        <div class="brand-title">奶龙遥控器 <span class="ver-badge" id="appVerBadge">v49</span></div>
         <div class="brand-sub" id="connSubText">未连接 · 点击右侧连接蓝牙</div>
       </div>
     </div>
@@ -103,6 +103,8 @@
 
       <!-- 工创赛智能搬运专属：极简顶栏（保留原界面全部数值，仅多一个地图折叠/展开开关 + 任务码 + 15s停滞监控） -->
       <div class="et-top-strip" id="etTopStrip">
+        <button type="button" class="br-pill et-mode-pill" id="etBtnRunMode" title="切换「调试模式」与「比赛模式」">🔧 调试模式</button>
+        <button type="button" class="br-pill br-autostart-btn hidden" id="etBtnRaceStart" title="比赛模式下启动完整两轮自动赛程（发 !ACT:RACE:START#）">🚀 一键发车</button>
         <button type="button" class="br-pill et-map-toggle" id="etBtnToggleMap" title="打开 / 缩小 / 收起 2400×2400mm 工创搬运全赛场实时地图">🗺️ 赛道地图</button>
         <button type="button" class="br-pill et-origin-pill" id="etBtnStartZone" title="切换抽签出发位置（启停区2右下 / 启停区1右上），自动对齐 OPS 坐标投影">🟦 启停区2出发</button>
         <button type="button" class="br-pill et-qr-pill" id="etBtnQrCode" title="点击模拟/编辑 4 组三位数任务码（下位机回传 QR:xxx+xxx+xxx+xxx 自动刷新）">📋 任务码: 452+321+254+312</button>
@@ -786,7 +788,7 @@
   <!-- 底部轻提示 Toast -->
   <div class="toast-wrap" id="toastWrap"></div>
 
-  <script src="demos.js?v=48"></script>
-  <script src="app.js?v=48"></script>
+  <script src="demos.js?v=49"></script>
+  <script src="app.js?v=49"></script>
 </body>
 </html>
