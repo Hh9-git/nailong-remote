@@ -11,12 +11,13 @@
  */
 
 window.NAILONG_DEMOS = [
-  /* -------------------- 1. 工训工程车 Demo (已对齐 Engineering_Training_Cart/MC02 dvc_hc04.c) -------------------- */
+  /* -------------------- 1. 工训工程车 / 2027 工创智能搬运 Demo -------------------- */
   {
     id: 'engineering_car',
-    name: '工训工程车',
+    name: '工训智能搬运',
     icon: '🚜',
-    desc: '对齐 dvc_hc04.c：全向底盘 + 塔吊升降/伸缩/云台/夹爪点动与复位',
+    layout: 'gcxl_et_cart',
+    desc: '2027工创智能搬运：保留五项实时机构数显 + 可缩放2400×2400赛道地图 + 任务码与压线/15s停滞监控',
     telemetryLabels: ['C°', 'G°', 'L mm', 'T mm'],
     rightMetrics: [
       { label: '夹爪', keys: ['C', 'CLAW', 'CA'], unit: '°' },

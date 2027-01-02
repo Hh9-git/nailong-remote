@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="assets/nl_wave.png" />
   <title>奶龙蓝牙遥控器 · Nailong BLE Controller</title>
-  <link rel="stylesheet" href="style.css?v=39" />
+  <link rel="stylesheet" href="style.css?v=40" />
 </head>
 <body>
   <!-- 顶部状态与导航栏 -->
@@ -99,6 +99,61 @@
         <button type="button" class="br-pill br-cargo-pill" id="brCargoPill" title="规则 3.4.4/3.6.4：最多带 2 块塔件；持五色石时严禁带其它物品或做其它得分动作（点击切换校准）">📦 载荷 0/2</button>
         <span class="br-pill br-score-pill" id="brScorePill" title="依据附录2记分表实时估算当前建塔与五色石得分">🏆 0分</span>
         <button type="button" class="br-pill br-autostart-btn" id="brAutoStartBtn" title="下发当前战术队列并启动 BR 全自动状态机">🚀 自动发车</button>
+      </div>
+
+      <!-- 工创赛智能搬运专属：极简顶栏（保留原界面全部数值，仅多一个地图折叠/展开开关 + 任务码 + 15s停滞监控） -->
+      <div class="et-top-strip" id="etTopStrip">
+        <button type="button" class="br-pill et-map-toggle" id="etBtnToggleMap" title="打开 / 缩小 / 收起 2400×2400mm 工创搬运全赛场实时地图">🗺️ 赛道地图</button>
+        <button type="button" class="br-pill et-origin-pill" id="etBtnStartZone" title="切换抽签出发位置（启停区2右下 / 启停区1右上），自动对齐 OPS 坐标投影">🟦 启停区2出发</button>
+        <button type="button" class="br-pill et-qr-pill" id="etBtnQrCode" title="点击模拟/编辑 4 组三位数任务码（下位机回传 QR:xxx+xxx+xxx+xxx 自动刷新）">📋 任务码: 452+321+254+312</button>
+        <span class="br-pill et-cnt-pill" id="etGrabPlacePill" title="规则要求返程显示：正确抓取数 / 正确放置数">📦 抓0 · 放0</span>
+        <span class="br-pill et-stall-pill" id="etStallPill" title="规则红线：比赛开始后停止运行满 15s（等转盘 23s）判本轮结束">🟢 运动正常</span>
+        <button type="button" class="br-pill br-timer-pill" id="etTimerBtn" title="点击开始/暂停 3:00 调试或比赛计时（双击重置）">⏱ 03:00</button>
+      </div>
+
+      <!-- 工创赛 2400×2400mm 可缩放/可收起全赛场地图浮层（支持：隐藏 / 右下角迷你雷达 / 中央高清大图） -->
+      <div class="et-map-overlay hidden" id="etMapOverlay" data-map-mode="mini">
+        <div class="et-map-header">
+          <span class="et-map-title" id="etMapTitle">🗺️ 工创搬运赛道 (2400×2400)</span>
+          <div class="et-map-tools">
+            <button type="button" class="et-tool-btn" id="etBtnClearTrail" title="清空行驶轨迹">清轨迹</button>
+            <button type="button" class="et-tool-btn" id="etBtnResizeMap" title="在「迷你小地图」与「高清全图」之间切换">⤢ 放大</button>
+            <button type="button" class="et-tool-btn et-tool-close" id="etBtnCloseMap" title="收起关闭地图">✕</button>
+          </div>
+        </div>
+        <div class="et-map-body">
+          <div class="et-canvas-box">
+            <canvas id="etTrackCanvas" width="480" height="480"></canvas>
+          </div>
+          <!-- 仅在「高清全图」展开态下显示的右侧规则任务码与工位详情栏 -->
+          <div class="et-map-side">
+            <div class="et-side-block">
+              <div class="et-side-hd">
+                <span>📋 抽签任务码解析（字高≥12mm双行标准）</span>
+                <button type="button" class="et-tool-btn" id="etBtnEditQr">改码</button>
+              </div>
+              <div class="et-lcd-preview" id="etLcdPreview">
+                <div>452+321+</div>
+                <div>254+312</div>
+              </div>
+              <div class="et-batch-rows" id="etBatchVisual"></div>
+            </div>
+            <div class="et-side-block">
+              <div class="et-side-hd">
+                <span>📍 赛场关键工位快速定位（点击地图工位亦可触发）</span>
+              </div>
+              <div class="et-wp-grid" id="etWaypointBtns">
+                <button type="button" class="br-mini-btn" data-et-wp="QR">二维码板</button>
+                <button type="button" class="br-mini-btn" data-et-wp="RAW">原料转盘</button>
+                <button type="button" class="br-mini-btn" data-et-wp="ROUGH">粗加工区</button>
+                <button type="button" class="br-mini-btn" data-et-wp="STORE">暂存码垛</button>
+                <button type="button" class="br-mini-btn" data-et-wp="SZ1">启停区1</button>
+                <button type="button" class="br-mini-btn" data-et-wp="SZ2">启停区2</button>
+              </div>
+              <div class="et-pose-line" id="etPoseReadout">OPS: X=0 Y=0 H=0.0° · 车道安全</div>
+            </div>
+          </div>
+        </div>
       </div>
 
       <div class="drive-grid">
@@ -731,7 +786,7 @@
   <!-- 底部轻提示 Toast -->
   <div class="toast-wrap" id="toastWrap"></div>
 
-  <script src="demos.js?v=39"></script>
-  <script src="app.js?v=39"></script>
+  <script src="demos.js?v=40"></script>
+  <script src="app.js?v=40"></script>
 </body>
 </html>

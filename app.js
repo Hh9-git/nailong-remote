@@ -536,6 +536,17 @@
       const v = Number(m[2]);
       if (Number.isFinite(v)) state.mechTelemetry[k] = v;
     }
+    // 自动捕获工创赛 4 组三位数二维码任务码（例如 "452+321+254+312"）与抓取/放置计数
+    const qrMatch = text.match(/\b([1-6]{3}\+[1-6]{3}\+[1-6]{3}\+[1-6]{3})\b/);
+    if (qrMatch && typeof setEtQrCode === 'function') setEtQrCode(qrMatch[1], true);
+    if (state.et) {
+      if (Object.prototype.hasOwnProperty.call(state.mechTelemetry, 'GRAB') || Object.prototype.hasOwnProperty.call(state.mechTelemetry, 'GC')) {
+        state.et.grabCnt = Math.round(state.mechTelemetry.GRAB ?? state.mechTelemetry.GC);
+      }
+      if (Object.prototype.hasOwnProperty.call(state.mechTelemetry, 'PLACE') || Object.prototype.hasOwnProperty.call(state.mechTelemetry, 'PC')) {
+        state.et.placeCnt = Math.round(state.mechTelemetry.PLACE ?? state.mechTelemetry.PC);
+      }
+    }
     if (state.plotter.source === 'auto' || state.plotter.source === 'rx') {
       const parsed = parsePlotLine(text);
       if (parsed) pushPlotSample(parsed);
@@ -913,6 +924,7 @@
     if (dX) dX.textContent = state.ops.x;
     if (dY) dY.textContent = state.ops.y;
     if (dH) dH.textContent = state.ops.heading.toFixed(1);
+    if (typeof onEtOpsUpdated === 'function') onEtOpsUpdated();
     if (dTr) dTr.textContent = `${state.txCount}/${state.rxCount}`;
     if (dRx) dRx.textContent = state.lastRx || '--';
     updateRightTelemetryUI();
@@ -3224,6 +3236,7 @@
 
     bindPlotterEvents();
     initBrCockpit();
+    initEtMapCockpit();
     syncBrLayout(getDemoById(state.activeDemoId));
     initPwaSupport();
     initHardwareGamepad();
@@ -3280,6 +3293,14 @@
     else document.body.removeAttribute('data-demo-layout');
     if (layout === 'rc2027_br') {
       renderBrAll();
+    }
+    const etOverlay = document.getElementById('etMapOverlay');
+    if (layout !== 'gcxl_et_cart' && etOverlay) {
+      etOverlay.classList.add('hidden');
+      const tBtn = document.getElementById('etBtnToggleMap');
+      if (tBtn) tBtn.classList.remove('active');
+    } else if (layout === 'gcxl_et_cart' && typeof renderEtAll === 'function') {
+      renderEtAll();
     }
   }
 
@@ -3758,6 +3779,553 @@
         state.br.queue = [];
         renderBrAll();
         showToast('已清空建塔战术队列');
+      });
+    }
+  }
+
+  /* ==================== 2027 工创智能搬运 · 可缩放 2400×2400 赛道沙盘引擎 (v40) ==================== */
+  const ET_COLOR_MAP = {
+    '1': { name: '红1', bg: '#ef4444', fg: '#ffffff' },
+    '2': { name: '黄2', bg: '#facc15', fg: '#0f172a' },
+    '3': { name: '蓝3', bg: '#2563eb', fg: '#ffffff' },
+    '4': { name: '绿4', bg: '#16a34a', fg: '#ffffff' },
+    '5': { name: '黑5', bg: '#1e293b', fg: '#ffffff' },
+    '6': { name: '浅蓝6', bg: '#38bdf8', fg: '#0f172a' },
+  };
+
+  // 4块淡黄色 450×450 禁区（单位 mm，坐标系左上角 0,0 -> 右下角 2400,2400）
+  const ET_YELLOW_ISLANDS = [
+    { x: 625,  y: 550,  w: 450, h: 450 },
+    { x: 1475, y: 550,  w: 450, h: 450 },
+    { x: 625,  y: 1400, w: 450, h: 450 },
+    { x: 1475, y: 1400, w: 450, h: 450 },
+  ];
+
+  // 关键工位世界坐标（对齐图1与 ET_Cart/Main_task.c 真实坐标）
+  const ET_WAYPOINTS = {
+    SZ1:   { name: '启停区1', wx: 2250, wy: 300,  ops2: [0, 1800, 0] },
+    SZ2:   { name: '启停区2', wx: 2250, wy: 2100, ops2: [0, 0, 0] },
+    QR:    { name: '二维码板', wx: 2220, wy: 1200, ops2: [0, 900, 0] },
+    RAW:   { name: '原料转盘', wx: 1200, wy: 250,  ops2: [-1050, 1900, 90] },
+    ROUGH: { name: '粗加工区', wx: 1200, wy: 1950, ops2: [-1050, 200, -90] },
+    STORE: { name: '暂存码垛', wx: 350,  wy: 1200, ops2: [-1900, 1065, 180] },
+  };
+
+  state.et = {
+    mapVisible: false,
+    mapMode: 'mini',          // 'mini' | 'full'
+    startZone: 'SZ2',         // 'SZ2' (右下角, Main_task.c 默认原点) | 'SZ1' (右上角)
+    qrCode: '452+321+254+312',
+    grabCnt: 0,
+    placeCnt: 0,
+    trail: [],                // [{wx, wy}]
+    lastMoveAtMs: performance.now(),
+    lastOpsSnap: { x: 0, y: 0 },
+    stallSec: 0,
+    timerSec: 180,
+    timerRunning: false,
+    timerHandle: null,
+    selectedWp: '',
+  };
+
+  function opsToEtWorld(opsX, opsY) {
+    // 对齐 Main_task.c：启停区2中心(2250,2100)为(0,0)，向左为负X(-1900到暂存区)，向上为正Y(+1900到原料区)
+    const baseWy = state.et.startZone === 'SZ1' ? 300 : 2100;
+    const wx = clamp(2250 + (Number(opsX) || 0), 30, 2370);
+    const wy = clamp(baseWy - (Number(opsY) || 0), 30, 2370);
+    return { wx, wy };
+  }
+
+  function checkEtLaneViolation(wx, wy) {
+    // 在启停区1或启停区2内不判越界
+    const inSz1 = wx >= 2100 && wx <= 2400 && wy >= 150 && wy <= 450;
+    const inSz2 = wx >= 2100 && wx <= 2400 && wy >= 1950 && wy <= 2250;
+    if (inSz1 || inSz2) return { out: false, reason: '启停区内' };
+
+    // 300×300mm 车体半宽 150mm（此处按中心+安全边距 135mm 检测铅垂投影压线）
+    const half = 135;
+    if (wx - half < 150 || wx + half > 2400 || wy - half < 150 || wy + half > 2250) {
+      return { out: true, reason: '⚠️ 车体投影越出外圈灰道！' };
+    }
+    for (const isl of ET_YELLOW_ISLANDS) {
+      const overlapX = (wx + half > isl.x) && (wx - half < isl.x + isl.w);
+      const overlapY = (wy + half > isl.y) && (wy - half < isl.y + isl.h);
+      if (overlapX && overlapY) {
+        return { out: true, reason: '⚠️ 车体投影压入淡黄禁区！' };
+      }
+    }
+    return { out: false, reason: '灰色行车道安全' };
+  }
+
+  function setEtQrCode(code, silent = false) {
+    const clean = String(code || '').trim();
+    if (!/^[1-6]{3}\+[1-6]{3}\+[1-6]{3}\+[1-6]{3}$/.test(clean)) {
+      if (!silent) showToast('格式需为 4 组 1~6 的三位数，如 452+321+254+312');
+      return false;
+    }
+    state.et.qrCode = clean;
+    renderEtAll();
+    if (!silent) showToast(`📋 已更新任务码：${clean}`);
+    return true;
+  }
+
+  function onEtOpsUpdated() {
+    if (!state.et) return;
+    const dx = Math.abs((state.ops.x || 0) - state.et.lastOpsSnap.x);
+    const dy = Math.abs((state.ops.y || 0) - state.et.lastOpsSnap.y);
+    if (dx >= 3 || dy >= 3 || Math.abs(state.vx) > 0 || Math.abs(state.vy) > 0 || Math.abs(state.w) > 0) {
+      state.et.lastOpsSnap = { x: state.ops.x || 0, y: state.ops.y || 0 };
+      state.et.lastMoveAtMs = performance.now();
+      state.et.stallSec = 0;
+      const pt = opsToEtWorld(state.ops.x, state.ops.y);
+      const last = state.et.trail[state.et.trail.length - 1];
+      if (!last || Math.hypot(pt.wx - last.wx, pt.wy - last.wy) >= 18) {
+        state.et.trail.push(pt);
+        if (state.et.trail.length > 180) state.et.trail.shift();
+      }
+    }
+    if (getDemoById(state.activeDemoId)?.layout === 'gcxl_et_cart') {
+      renderEtTopStrip();
+      if (state.et.mapVisible) drawEtTrackCanvas();
+    }
+  }
+
+  function renderEtTopStrip() {
+    const mapBtn = document.getElementById('etBtnToggleMap');
+    if (mapBtn) {
+      mapBtn.classList.toggle('active', state.et.mapVisible);
+      mapBtn.textContent = !state.et.mapVisible
+        ? '🗺️ 赛道地图'
+        : (state.et.mapMode === 'mini' ? '🗺️ 小地图(开)' : '🗺️ 全图(开)');
+    }
+    const szBtn = document.getElementById('etBtnStartZone');
+    if (szBtn) {
+      szBtn.textContent = state.et.startZone === 'SZ2' ? '🟦 启停区2出发' : '🟦 启停区1出发';
+    }
+    const qrBtn = document.getElementById('etBtnQrCode');
+    if (qrBtn) {
+      qrBtn.textContent = `📋 任务码: ${state.et.qrCode}`;
+    }
+    const cntPill = document.getElementById('etGrabPlacePill');
+    if (cntPill) {
+      cntPill.textContent = `📦 抓${state.et.grabCnt} · 放${state.et.placeCnt}`;
+    }
+    const stallPill = document.getElementById('etStallPill');
+    if (stallPill) {
+      const s = state.et.stallSec;
+      stallPill.classList.toggle('warn', s >= 8 && s < 13);
+      stallPill.classList.toggle('danger', s >= 13);
+      stallPill.textContent = s >= 13
+        ? `🚨 静止 ${s}s (15s判停!)`
+        : (s >= 5 ? `⏳ 静止 ${s}s` : '🟢 运动正常');
+    }
+    const tBtn = document.getElementById('etTimerBtn');
+    if (tBtn) {
+      const m = String(Math.floor(state.et.timerSec / 60)).padStart(2, '0');
+      const s = String(state.et.timerSec % 60).padStart(2, '0');
+      tBtn.textContent = `⏱ ${m}:${s}`;
+    }
+  }
+
+  function renderEtBatchSide() {
+    const parts = state.et.qrCode.split('+');
+    if (parts.length !== 4) return;
+    const lcd = document.getElementById('etLcdPreview');
+    if (lcd) {
+      lcd.innerHTML = `<div>${parts[0]}+${parts[1]}+</div><div>${parts[2]}+${parts[3]}</div>`;
+    }
+    const vis = document.getElementById('etBatchVisual');
+    if (vis) {
+      const renderBatch = (title, cStr, pStr, isStack) => {
+        const chips = [0, 1, 2].map((i) => {
+          const cInfo = ET_COLOR_MAP[cStr[i]] || { name: cStr[i], bg: '#64748b', fg: '#fff' };
+          const ringNo = pStr[i] || '?';
+          return `<span class="et-clr-chip" style="background:${cInfo.bg};color:${cInfo.fg};">${cInfo.name}→${ringNo}环</span>`;
+        }).join('');
+        return `<div class="et-batch-line"><span>${title}${isStack ? '(码垛)' : ''}：</span>${chips}</div>`;
+      };
+      vis.innerHTML = renderBatch('第1批', parts[0], parts[1], false) + renderBatch('第2批', parts[2], parts[3], true);
+    }
+  }
+
+  function drawEtTrackCanvas() {
+    const cvs = document.getElementById('etTrackCanvas');
+    if (!cvs) return;
+    const ctx = cvs.getContext('2d');
+    const W = cvs.width;
+    const S = W / 2400; // mm -> px 比例系数
+    const isMini = state.et.mapMode === 'mini';
+
+    ctx.clearRect(0, 0, W, W);
+
+    // 1. 2400×2400 亚光白底色
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(0, 0, W, W);
+
+    // 2. 灰色行车区 [150..2400, 150..2250]
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(150 * S, 150 * S, 2250 * S, 2100 * S);
+
+    // 3. 四块对称 450×450 淡黄色禁区
+    ET_YELLOW_ISLANDS.forEach((isl) => {
+      ctx.fillStyle = '#fef08a';
+      ctx.fillRect(isl.x * S, isl.y * S, isl.w * S, isl.h * S);
+      ctx.strokeStyle = '#eab308';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(isl.x * S, isl.y * S, isl.w * S, isl.h * S);
+    });
+
+    // 十字中心辅助虚线
+    ctx.save();
+    ctx.setLineDash([4, 4]);
+    ctx.strokeStyle = 'rgba(71, 85, 105, 0.35)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(1275 * S, 150 * S); ctx.lineTo(1275 * S, 2250 * S);
+    ctx.moveTo(150 * S, 1200 * S); ctx.lineTo(2400 * S, 1200 * S);
+    ctx.stroke();
+    ctx.restore();
+
+    // 4. 蓝色启停区1 (右上 300×300) 与 启停区2 (右下 300×300)
+    const drawStartZone = (x, y, label, active) => {
+      ctx.fillStyle = active ? '#1d4ed8' : '#3b82f6';
+      ctx.fillRect(x * S, y * S, 300 * S, 300 * S);
+      if (active) {
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(x * S, y * S, 300 * S, 300 * S);
+      }
+      if (!isMini) {
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(label, (x + 150) * S, (y + 160) * S);
+      }
+    };
+    drawStartZone(2100, 150, '启停区1', state.et.startZone === 'SZ1');
+    drawStartZone(2100, 1950, '启停区2', state.et.startZone === 'SZ2');
+
+    // 5. 右侧中间 A4 二维码板
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(2368 * S, 1060 * S, 32 * S, 280 * S);
+    if (!isMini) {
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText('二维码板', 2352 * S, 1204 * S);
+    }
+
+    // 6. 顶部原料区 Ø300 电动转盘 + 3 个 120° 抽签颜色物料
+    const parts = state.et.qrCode.split('+');
+    const b1Colors = (parts[0] || '452').split('');
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(1275 * S, 135 * S, 150 * S, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    [90, 210, 330].forEach((deg, idx) => {
+      const rad = (deg * Math.PI) / 180;
+      const mx = (1275 + 85 * Math.cos(rad)) * S;
+      const my = (135 + 85 * Math.sin(rad)) * S;
+      const cInfo = ET_COLOR_MAP[b1Colors[idx]] || { bg: '#94a3b8' };
+      ctx.fillStyle = cInfo.bg;
+      ctx.beginPath();
+      ctx.arc(mx, my, 28 * S, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    });
+    if (!isMini) {
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText('原料区(转盘)', 1105 * S, 115 * S);
+    }
+
+    // 解析任务码圆环对应颜色（直观显示 1/2/3 号环应该放什么颜色）
+    const ringColorAt = (posStr, colStr, ringDigit) => {
+      const idx = (posStr || '').indexOf(String(ringDigit));
+      return idx !== -1 ? (ET_COLOR_MAP[colStr[idx]]?.bg || null) : null;
+    };
+
+    // 7. 底部粗加工区 (580×150) 1、2、3 号靶环
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(985 * S, 2250 * S, 580 * S, 150 * S);
+    ctx.strokeStyle = '#475569';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(985 * S, 2250 * S, 580 * S, 150 * S);
+    [1, 2, 3].forEach((num, i) => {
+      const cx = (1125 + i * 150) * S;
+      const cy = 2325 * S;
+      const col = ringColorAt(parts[1], parts[0], num);
+      [56, 38, 22].forEach((rMm) => {
+        ctx.beginPath();
+        ctx.arc(cx, cy, rMm * S, 0, Math.PI * 2);
+        ctx.strokeStyle = col || '#334155';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+      });
+      if (col) {
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 18 * S, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      if (!isMini) {
+        ctx.fillStyle = col ? '#ffffff' : '#0f172a';
+        ctx.font = 'bold 10px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(String(num), cx, cy + 3.5);
+      }
+    });
+    if (!isMini) {
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('粗加工区', 1580 * S, 2335 * S);
+    }
+
+    // 8. 左侧暂存区 (150×580) 上3、中2、下1 码垛靶环
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 910 * S, 150 * S, 580 * S);
+    ctx.strokeStyle = '#475569';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(0, 910 * S, 150 * S, 580 * S);
+    [3, 2, 1].forEach((num, i) => {
+      const cx = 75 * S;
+      const cy = (1050 + i * 150) * S;
+      const col = ringColorAt(parts[1], parts[0], num);
+      [56, 38, 22].forEach((rMm) => {
+        ctx.beginPath();
+        ctx.arc(cx, cy, rMm * S, 0, Math.PI * 2);
+        ctx.strokeStyle = col || '#334155';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+      });
+      if (col) {
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 18 * S, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      if (!isMini) {
+        ctx.fillStyle = col ? '#ffffff' : '#0f172a';
+        ctx.font = 'bold 10px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(String(num), cx, cy + 3.5);
+      }
+    });
+    if (!isMini) {
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('暂存区', 162 * S, 1485 * S);
+    }
+
+    // 9. 绘制历史行驶轨迹
+    if (state.et.trail.length > 1) {
+      ctx.strokeStyle = 'rgba(37, 99, 235, 0.65)';
+      ctx.lineWidth = isMini ? 2 : 2.5;
+      ctx.beginPath();
+      state.et.trail.forEach((p, i) => {
+        if (i === 0) ctx.moveTo(p.wx * S, p.wy * S);
+        else ctx.lineTo(p.wx * S, p.wy * S);
+      });
+      ctx.stroke();
+    }
+
+    // 10. 绘制小车实时 300×300mm 铅垂投影包络与朝向箭头
+    const { wx, wy } = opsToEtWorld(state.ops.x, state.ops.y);
+    const laneCheck = checkEtLaneViolation(wx, wy);
+    const yawRad = ((-Number(state.ops.heading || 0)) * Math.PI) / 180;
+
+    ctx.save();
+    ctx.translate(wx * S, wy * S);
+    ctx.rotate(yawRad);
+    const boxPx = 300 * S;
+    ctx.fillStyle = laneCheck.out ? 'rgba(239, 68, 68, 0.36)' : 'rgba(16, 185, 129, 0.32)';
+    ctx.strokeStyle = laneCheck.out ? '#dc2626' : '#059669';
+    ctx.lineWidth = isMini ? 2 : 2.5;
+    ctx.fillRect(-boxPx / 2, -boxPx / 2, boxPx, boxPx);
+    ctx.strokeRect(-boxPx / 2, -boxPx / 2, boxPx, boxPx);
+
+    // 车头朝向三角箭头
+    ctx.fillStyle = laneCheck.out ? '#dc2626' : '#047857';
+    ctx.beginPath();
+    ctx.moveTo(0, -boxPx * 0.42);
+    ctx.lineTo(boxPx * 0.28, boxPx * 0.22);
+    ctx.lineTo(-boxPx * 0.28, boxPx * 0.22);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    const poseEl = document.getElementById('etPoseReadout');
+    if (poseEl) {
+      poseEl.textContent = `OPS(${state.ops.x}, ${state.ops.y}, ${(state.ops.heading || 0).toFixed(1)}°) · ${laneCheck.reason}`;
+      poseEl.classList.toggle('out-warn', laneCheck.out);
+    }
+  }
+
+  function renderEtAll() {
+    renderEtTopStrip();
+    renderEtBatchSide();
+    const overlay = document.getElementById('etMapOverlay');
+    if (overlay) {
+      overlay.classList.toggle('hidden', !state.et.mapVisible);
+      overlay.setAttribute('data-map-mode', state.et.mapMode);
+    }
+    const resizeBtn = document.getElementById('etBtnResizeMap');
+    if (resizeBtn) {
+      resizeBtn.textContent = state.et.mapMode === 'mini' ? '⤢ 放大' : '⤡ 缩小';
+    }
+    if (state.et.mapVisible) {
+      drawEtTrackCanvas();
+    }
+  }
+
+  function initEtMapCockpit() {
+    const toggleBtn = document.getElementById('etBtnToggleMap');
+    if (toggleBtn) {
+      toggleBtn.addEventListener('click', () => {
+        // 三态顺滑切换：关 -> 迷你小地图 -> 全屏大地图 -> 关（也可以直接用右上角放大/缩小/关闭按钮）
+        if (!state.et.mapVisible) {
+          state.et.mapVisible = true;
+          state.et.mapMode = 'mini';
+        } else if (state.et.mapMode === 'mini') {
+          state.et.mapMode = 'full';
+        } else {
+          state.et.mapVisible = false;
+        }
+        renderEtAll();
+      });
+    }
+
+    const resizeBtn = document.getElementById('etBtnResizeMap');
+    if (resizeBtn) {
+      resizeBtn.addEventListener('click', () => {
+        state.et.mapMode = state.et.mapMode === 'mini' ? 'full' : 'mini';
+        renderEtAll();
+      });
+    }
+
+    const closeBtn = document.getElementById('etBtnCloseMap');
+    if (closeBtn) {
+      closeBtn.addEventListener('click', () => {
+        state.et.mapVisible = false;
+        renderEtAll();
+      });
+    }
+
+    const clrTrailBtn = document.getElementById('etBtnClearTrail');
+    if (clrTrailBtn) {
+      clrTrailBtn.addEventListener('click', () => {
+        state.et.trail = [];
+        drawEtTrackCanvas();
+        showToast('已清空赛道行驶轨迹');
+      });
+    }
+
+    const szBtn = document.getElementById('etBtnStartZone');
+    if (szBtn) {
+      szBtn.addEventListener('click', () => {
+        state.et.startZone = state.et.startZone === 'SZ2' ? 'SZ1' : 'SZ2';
+        state.et.trail = [];
+        renderEtAll();
+        showToast(`🟦 已切换出发基准：${state.et.startZone === 'SZ2' ? '启停区2（右下角）' : '启停区1（右上角）'}`);
+      });
+    }
+
+    const promptEditQr = () => {
+      const next = window.prompt('输入 4 组三位数抽签任务码（1红 2黄 3蓝 4绿 5黑 6浅蓝）：', state.et.qrCode);
+      if (next !== null) setEtQrCode(next, false);
+    };
+    const qrBtn = document.getElementById('etBtnQrCode');
+    if (qrBtn) qrBtn.addEventListener('click', promptEditQr);
+    const editQrBtn = document.getElementById('etBtnEditQr');
+    if (editQrBtn) editQrBtn.addEventListener('click', promptEditQr);
+
+    // 点击小地图时直接展开为高清全图；在全图下点击工位显示/发送定位
+    const cvs = document.getElementById('etTrackCanvas');
+    if (cvs) {
+      cvs.addEventListener('click', (e) => {
+        if (state.et.mapMode === 'mini') {
+          state.et.mapMode = 'full';
+          renderEtAll();
+          return;
+        }
+        const rect = cvs.getBoundingClientRect();
+        const wx = ((e.clientX - rect.left) / Math.max(1, rect.width)) * 2400;
+        const wy = ((e.clientY - rect.top) / Math.max(1, rect.height)) * 2400;
+        let bestKey = null;
+        let bestDist = 420;
+        Object.entries(ET_WAYPOINTS).forEach(([k, wp]) => {
+          const d = Math.hypot(wx - wp.wx, wy - wp.wy);
+          if (d < bestDist) { bestDist = d; bestKey = k; }
+        });
+        if (bestKey) {
+          const wp = ET_WAYPOINTS[bestKey];
+          showToast(`📍 ${wp.name} · 参考OPS(${wp.ops2[0]}, ${wp.ops2[1]}, ${wp.ops2[2]}°)`);
+        }
+      });
+    }
+
+    document.querySelectorAll('[data-et-wp]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.etWp;
+        const wp = ET_WAYPOINTS[key];
+        if (!wp) return;
+        if (state.simMode) {
+          state.ops.x = wp.ops2[0];
+          state.ops.y = wp.ops2[1];
+          state.ops.heading = wp.ops2[2];
+          updateStatusUI();
+        }
+        showToast(`📍 ${wp.name} · 标准坐标(${wp.ops2[0]}, ${wp.ops2[1]}, ${wp.ops2[2]}°)`);
+      });
+    });
+
+    // 3:00 计时器与 15s 静止判停监控
+    const tBtn = document.getElementById('etTimerBtn');
+    if (tBtn) {
+      let lastTap = 0;
+      tBtn.addEventListener('click', () => {
+        const now = Date.now();
+        if (now - lastTap < 350) {
+          clearInterval(state.et.timerHandle);
+          state.et.timerRunning = false;
+          state.et.timerSec = 180;
+          state.et.stallSec = 0;
+          renderEtTopStrip();
+          showToast('⏱ 3:00 计时已重置');
+          lastTap = 0;
+        } else {
+          lastTap = now;
+          if (state.et.timerRunning) {
+            clearInterval(state.et.timerHandle);
+            state.et.timerRunning = false;
+          } else {
+            if (state.et.timerSec <= 0) state.et.timerSec = 180;
+            state.et.timerRunning = true;
+            state.et.lastMoveAtMs = performance.now();
+            state.et.timerHandle = setInterval(() => {
+              state.et.timerSec = Math.max(0, state.et.timerSec - 1);
+              state.et.stallSec = Math.floor((performance.now() - state.et.lastMoveAtMs) / 1000);
+              if (state.et.stallSec === 13) {
+                showToast('🚨 警告：小车已静止 13s（满 15s 裁判将判本轮比赛结束！）');
+              }
+              if (state.et.timerSec === 0) {
+                clearInterval(state.et.timerHandle);
+                state.et.timerRunning = false;
+                showToast('⏱ 3:00 时间到！');
+              }
+              renderEtTopStrip();
+            }, 1000);
+          }
+          renderEtTopStrip();
+        }
       });
     }
   }
