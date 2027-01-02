@@ -140,7 +140,7 @@
     activeDemo: 'nl_remote_active_demo_v1',
     get settings() { return `nl_remote_demo_${state.activeDemoId}_settings_v1`; },
     get actions()  { return `nl_remote_demo_${state.activeDemoId}_actions_v1`; },
-    get groups()   { return `nl_remote_demo_${state.activeDemoId}_groups_v2`; },
+    get groups()   { return `nl_remote_demo_${state.activeDemoId}_groups_v3`; },
     get dpad()     { return `nl_remote_demo_${state.activeDemoId}_dpad_v1`; },
   };
 
@@ -149,7 +149,7 @@
     activeDemoId: initialDemo.id,
     settings: loadJson(`nl_remote_demo_${initialDemo.id}_settings_v1`, getDemoDefaultSettings(initialDemo)),
     singleActions: loadJson(`nl_remote_demo_${initialDemo.id}_actions_v1`, initialDemo.singleActions || DEFAULT_SINGLE_ACTIONS),
-    groups: loadJson(`nl_remote_demo_${initialDemo.id}_groups_v2`, initialDemo.groups || DEFAULT_GROUPS),
+    groups: loadJson(`nl_remote_demo_${initialDemo.id}_groups_v3`, initialDemo.groups || DEFAULT_GROUPS),
     dpad: loadJson(`nl_remote_demo_${initialDemo.id}_dpad_v1`, getDemoDefaultDpad(initialDemo)),
     mechTelemetry: {},
     bleLatencyMs: 0,
@@ -1151,19 +1151,24 @@
       if (!state.groups || state.groups.length === 0) {
         grpWrap.innerHTML = '<div class="hint-text" style="grid-column:1/-1;">可在「动作组」页新建组合动作</div>';
       } else {
-        state.groups.slice(0, 4).forEach((grp) => {
+        const showGroups = state.groups.slice(0, 6);
+        grpWrap.classList.toggle('cols-3', showGroups.length > 4);
+        showGroups.forEach((grp) => {
           const isRunning = state.runningGroupId === grp.id;
           const card = document.createElement('button');
           card.type = 'button';
           card.className = `touch-grp-card${isRunning ? ' running' : ''}`;
           card.dataset.touchGrpId = grp.id;
           const stepsCount = Array.isArray(grp.steps) ? grp.steps.length : 0;
+          const descHtml = (grp.desc && showGroups.length <= 4)
+            ? `<div class="touch-grp-desc">${escapeHtml(grp.desc)}</div>`
+            : '';
           card.innerHTML = `
             <div class="touch-grp-top">
               <span class="touch-grp-name">${escapeHtml(grp.name)}</span>
-              <span class="touch-grp-tag">${isRunning ? '⏹ 运行中' : `▶ ${stepsCount}步`}</span>
+              <span class="touch-grp-tag">${isRunning ? '⏹' : `▶${stepsCount}`}</span>
             </div>
-            <div class="touch-grp-desc">${escapeHtml(grp.desc || '点击执行该动作组')}</div>
+            ${descHtml}
           `;
           card.addEventListener('click', () => {
             if (state.runningGroupId === grp.id) stopActionGroup();

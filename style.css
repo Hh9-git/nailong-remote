@@ -3622,6 +3622,19 @@ body[data-theme="nvwa"] .dpad-cfg-head {
   margin-bottom: 6px;
 }
 
+.touch-group-deck.cols-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 5px !important;
+}
+
+.touch-group-deck.cols-3 .touch-grp-card {
+  padding: 6px 7px;
+}
+
+.touch-group-deck.cols-3 .touch-grp-name {
+  font-size: 11px;
+}
+
 .touch-grp-card {
   display: flex;
   flex-direction: column;
